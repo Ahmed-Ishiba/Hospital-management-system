@@ -1,0 +1,9 @@
+<!--
+  CareFlow - Smart Hospital Management System
+  OWNER: Member A - platform, persistence, reports and application shell
+
+  TODO(A): configure the build only, no application code here.
+  - Java 21, UTF-8, JUnit 5, maven-surefire-plugin
+  - jar packaging with Main-Class careflow.app.CareFlowApp
+  - no external runtime dependencies (Swing and java.nio only)
+-->
