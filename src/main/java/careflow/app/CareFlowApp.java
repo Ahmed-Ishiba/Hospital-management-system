@@ -9,6 +9,8 @@
  * - the only class that names concrete implementations
  * Keep the rules in the owner's module; do not edit files owned by other members.
  */
+//what the hell are these comments khodary,
+//at least tell the ai to write something understandable
 package careflow.app;
 import careflow.dashboard.DashboardService;
 import careflow.persistence.*;
