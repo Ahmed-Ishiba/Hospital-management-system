@@ -1,8 +1,21 @@
-/*
- * CareFlow - Smart Hospital Management System
- * OWNER: Member D - pharmacy, prescriptions and billing
- *
- * TODO(D): implement this file.
- * - sums invoice item amounts; the undecorated total
- * Keep the rules in the owner's module; do not edit files owned by other members.
- */
+
+package careflow.domain.billing.pricing;
+
+import careflow.domain.billing.Invoice;
+import careflow.domain.billing.InvoiceItem;
+
+import java.math.*;
+import java.util.*;
+
+public final class BasePriceCalculator implements PriceCalculator {
+
+    @Override
+    public BigDecimal total(Invoice invoice) {
+        Objects.requireNonNull(invoice, "invoice");
+        BigDecimal sum = BigDecimal.ZERO;
+        for (InvoiceItem item : invoice.getItems()) {
+            sum = sum.add(item.amount());
+        }
+        return sum.setScale(2, RoundingMode.HALF_UP);
+    }
+}

@@ -1,9 +1,58 @@
-/*
- * CareFlow - Smart Hospital Management System
- * OWNER: Member D - pharmacy, prescriptions and billing
- *
- * TODO(D): implement this file.
- * - fields: description, quantity, unitPrice; amount() = quantity x unitPrice
- * - quantity positive, unitPrice non-negative
- * Keep the rules in the owner's module; do not edit files owned by other members.
- */
+
+package careflow.domain.billing;
+
+import java.math.*;
+
+public final class Invoice {
+    private final String description;
+    private final int quantity;
+    private final BigDecimal unitPrice;
+
+    public Invoice(String description, int quantity, BigDecimal unitPrice) {
+        this.description = requireText(description, "description");
+        this.quantity = requirePositive(quantity, "quantity");
+        this.unitPrice = requireMoney(unitPrice, "unitPrice");
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public int getQuantity() {
+        return quantity;
+    }
+
+    public BigDecimal getUnitPrice() {
+        return unitPrice;
+    }
+
+    public BigDecimal amount() {
+        return unitPrice.multiply(BigDecimal.valueOf(quantity));
+    }
+
+    private static String requireText(String value, String fieldName) {
+        if (value == null || value.trim().isEmpty()) {
+            throw new IllegalArgumentException(fieldName + " cannot be null or empty");
+        }
+        return value;
+    }
+
+    private static int requirePositive(int value, String fieldName) {
+        if (value <= 0) {
+            throw new IllegalArgumentException(fieldName + " must be positive");
+        }
+        return value;
+    }
+
+    private static BigDecimal requireMoney(BigDecimal value, String field) {
+        if (value == null || value.signum() < 0) {
+            throw new IllegalArgumentException(field + " must be zero or positive");
+        }
+        return value.setScale(2, RoundingMode.HALF_UP);
+    }
+
+    @Override
+    public String toString() {
+        return description + " x" + quantity + " = " + amount();
+    }
+}
