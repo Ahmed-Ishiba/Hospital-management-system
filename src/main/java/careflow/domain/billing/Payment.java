@@ -17,7 +17,7 @@ public final class Payment {
     private final String reference;
     private final LocalDateTime paidAt;
 
-    public payment(String id, String invoiceId, BigDecimal amount, Method method, String reference, LocalDateTime paidAt) {
+    public Payment(String id, String invoiceId, BigDecimal amount, Method method, String reference, LocalDateTime paidAt) {
         this.id = requireText(id, "id");
         this.invoiceId = requireText(invoiceId, "invoiceId");
         this.amount = requirePositive(amount, "amount");
