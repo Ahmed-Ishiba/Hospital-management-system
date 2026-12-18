@@ -1,11 +1,7 @@
 /*
- * CareFlow - Smart Hospital Management System
- * OWNER: Member D - pharmacy, prescriptions and billing
- *
- * TODO(D): implement this file.
- * - fields: medicationCode, requested, dispensed
- * - remaining() = requested - dispensed; isServed()
- * Keep the rules in the owner's module; do not edit files owned by other members.
+ * PrescriptionItem.java - one line of a prescription: a medicine and how many units were asked for.
+ * requested never changes; dispensed grows as the pharmacy hands units out. remaining() is what is
+ * still owed, and isServed() says when the line is complete.
  */
 package careflow.domain.pharmacy;
 
@@ -15,9 +11,14 @@ public final class PrescriptionItem {
     private int dispensed;
 
     public PrescriptionItem(String medicationCode, int requested) {
+        this(medicationCode, requested, 0);
+    }
+
+    /** Used when loading a partly dispensed line back from the file. */
+    public PrescriptionItem(String medicationCode, int requested, int dispensed) {
         this.medicationCode = requireCode(medicationCode, "medicationCode");
-        this.requested = requireCount(requested, "requested");
-        this.dispensed = requireSispensed(dispensed, requested);
+        this.requested = requirePositive(requested, "requested");
+        this.dispensed = requireDispensed(dispensed, requested);
     }
 
     public String getMedicationCode() {
@@ -36,12 +37,12 @@ public final class PrescriptionItem {
         return requested - dispensed;
     }
 
-    boolean isServed() {
+    public boolean isServed() {
         return dispensed >= requested;
     }
 
     public void dispense(int units) {
-        int newDispensed = this.dispensed + requireCount(units, "units");
+        int newDispensed = this.dispensed + requirePositive(units, "units");
         if (newDispensed > requested) {
             throw new IllegalArgumentException("Cannot dispense more than requested.");
         }
@@ -52,17 +53,17 @@ public final class PrescriptionItem {
         if (code == null || code.trim().isEmpty()) {
             throw new IllegalArgumentException(fieldName + " cannot be null or empty.");
         }
-        return code;
+        return code.trim();
     }
 
-    private static int requireCount(int count, String fieldName) {
+    private static int requirePositive(int count, String fieldName) {
         if (count <= 0) {
             throw new IllegalArgumentException(fieldName + " cannot be negative or zero.");
         }
         return count;
     }
 
-    private static int requireSispensed(int dispensed, int requested) {
+    private static int requireDispensed(int dispensed, int requested) {
         if (dispensed < 0 || dispensed > requested) {
             throw new IllegalArgumentException("Dispensed must be between 0 and requested.");
         }

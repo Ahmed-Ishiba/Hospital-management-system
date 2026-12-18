@@ -1,3 +1,7 @@
+/*
+ * DiscountLimitException.java - thrown when the discount on an invoice is bigger than the allowed limit.
+ * The service catches it and turns it into ResultCode.DISCOUNT_LIMIT so the screen can show the reason.
+ */
 package careflow.domain.billing.pricing;
 
 import java.math.BigDecimal;

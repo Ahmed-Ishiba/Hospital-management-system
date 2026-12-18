@@ -1,3 +1,8 @@
+/*
+ * DiscountDecorator.java - a decorator that takes a percentage off whatever calculator it wraps.
+ * Discounts stack by wrapping one around another: each applies its rate to the previous result,
+ * so 10% then 5% is 14.5% off. Use DiscountDecorator.percent(base, rate) for a plain rate.
+ */
 package careflow.domain.billing.pricing;
 
 import careflow.domain.billing.Invoice;

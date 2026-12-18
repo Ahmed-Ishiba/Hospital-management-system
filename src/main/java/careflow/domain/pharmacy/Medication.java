@@ -1,11 +1,7 @@
 /*
- * CareFlow - Smart Hospital Management System
- * OWNER: Member D - pharmacy, prescriptions and billing
- *
- * TODO(D): implement this file.
- * - fields: code, name, form, strength, unitPrice (BigDecimal), active
- * - rename(...), deactivate(); catalogue entry used by stock and prescriptions
- * Keep the rules in the owner's module; do not edit files owned by other members.
+ * Medication.java - one medicine in the pharmacy catalogue (name, form, strength, unit price).
+ * The code is its fixed identity; the name and price can change later. A medicine is never
+ * deleted, only deactivated, so old prescriptions and stock rows keep pointing at it.
  */
 package careflow.domain.pharmacy;
 
@@ -84,7 +80,7 @@ public final class Medication {
         if (value == null || value.compareTo(BigDecimal.ZERO) < 0) {
             throw new IllegalArgumentException(fieldName + " cannot be null or negative");
         }
-        return value;
+        return value.setScale(2, RoundingMode.HALF_UP);
     }
 
     @Override
