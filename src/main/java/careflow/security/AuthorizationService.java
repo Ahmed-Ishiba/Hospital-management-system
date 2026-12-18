@@ -1,5 +1,7 @@
 /*
 differs from the authservice bec it specifes what users are allowed what permissions
+use enum map and enum set because each role has multiple permissions so we use enum set
+and enum map so we map the roles and permissions together
 */
 
 package careflow.security;
