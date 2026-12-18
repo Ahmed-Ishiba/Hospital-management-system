@@ -24,6 +24,14 @@ public final class ErrorMessageMapper {
             case UNAUTHORIZED, NOT_AUTHORIZED ->"You are not authorized to perform this operation.";
             case NOT_FOUND -> "The requested record was not found.";
             case ALREADY_EXISTS -> "This record already exists.";
+            case NOT_SUFFICIENT_STOCK, STOCK_SHORT ->
+                    "There is not enough stock to complete this operation.";
+            case INVALID_AMOUNT -> "The amount entered is not valid.";
+            case INVALID_TRANSITION -> "This action is not allowed in the current state.";
+            case OVERPAYMENT -> "The amount exceeds the outstanding balance.";
+            case DUPLICATE_REFERENCE -> "This payment reference has already been used.";
+            case INVOICE_PAID -> "This invoice has already been paid.";
+            case DISCOUNT_LIMIT -> "The discount exceeds the allowed limit.";
             case PERSISTENCE_ERROR ->"The data could not be saved. Please try again.";
             case INTERNAL_ERROR -> "An unexpected system error occurred.";
         };

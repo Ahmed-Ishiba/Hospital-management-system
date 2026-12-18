@@ -71,15 +71,6 @@ public class BackgroundTask<T> extends SwingWorker<T, Void> {
     protected void process(java.util.List<Void> chunks) {
     }
 
-    @Override
-    protected void firePropertyChange(
-            String propertyName,
-            Object oldValue,
-            Object newValue) {
-
-        super.firePropertyChange(propertyName, oldValue, newValue);
-    }
-
     public void start() {
         onStart.run();
         execute();
