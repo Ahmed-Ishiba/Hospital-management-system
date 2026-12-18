@@ -12,11 +12,10 @@ package careflow.ui.shell;
 
 import careflow.security.AuthService;
 import careflow.security.User;
-import careflow.platform.OperationResult;
+import careflow.core.validation.OperationResult;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-
 import java.awt.*;
 import java.util.Arrays;
 
@@ -42,37 +41,24 @@ public class LoginFrame extends JFrame {
     private void initializeFrame() {
 
         setTitle("CareFlow - Login");
-
         setSize(450, 520);
-
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-
         setLocationRelativeTo(null);
-
         setResizable(false);
     }
 
     private void initializeComponents() {
 
         usernameField = new JTextField(20);
-
         passwordField = new JPasswordField(20);
-
         loginButton = new JButton("Login");
 
         errorLabel = new JLabel(" ");
-
         errorLabel.setForeground(Color.RED);
-
-        errorLabel.setHorizontalAlignment(
-                SwingConstants.CENTER
-        );
+        errorLabel.setHorizontalAlignment(SwingConstants.CENTER);
 
         loginButton.setFocusPainted(false);
-
-        loginButton.setCursor(
-                new Cursor(Cursor.HAND_CURSOR)
-        );
+        loginButton.setCursor(new Cursor(Cursor.HAND_CURSOR));
     }
 
     private void layoutComponents() {
@@ -90,29 +76,18 @@ public class LoginFrame extends JFrame {
         mainPanel.setBackground(Color.WHITE);
 
         JLabel titleLabel = new JLabel("CareFlow");
-
-        titleLabel.setFont(
-                new Font("SansSerif", Font.BOLD, 32)
-        );
-
+        titleLabel.setFont(new Font("SansSerif", Font.BOLD, 32));
         titleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         JLabel subtitleLabel = new JLabel(
                 "Smart Hospital Management System"
         );
 
-        subtitleLabel.setFont(
-                new Font("SansSerif", Font.PLAIN, 13)
-        );
-
+        subtitleLabel.setFont(new Font("SansSerif", Font.PLAIN, 13));
         subtitleLabel.setForeground(Color.GRAY);
-
-        subtitleLabel.setAlignmentX(
-                Component.CENTER_ALIGNMENT
-        );
+        subtitleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         JLabel usernameLabel = new JLabel("Username");
-
         usernameLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         usernameField.setMaximumSize(
@@ -120,7 +95,6 @@ public class LoginFrame extends JFrame {
         );
 
         JLabel passwordLabel = new JLabel("Password");
-
         passwordLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         passwordField.setMaximumSize(
@@ -131,35 +105,23 @@ public class LoginFrame extends JFrame {
                 new Dimension(Integer.MAX_VALUE, 42)
         );
 
-        loginButton.setAlignmentX(
-                Component.CENTER_ALIGNMENT
-        );
-
-        errorLabel.setAlignmentX(
-                Component.CENTER_ALIGNMENT
-        );
+        loginButton.setAlignmentX(Component.CENTER_ALIGNMENT);
+        errorLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         mainPanel.add(titleLabel);
         mainPanel.add(Box.createVerticalStrut(8));
-
         mainPanel.add(subtitleLabel);
         mainPanel.add(Box.createVerticalStrut(45));
-
         mainPanel.add(usernameLabel);
         mainPanel.add(Box.createVerticalStrut(8));
-
         mainPanel.add(usernameField);
         mainPanel.add(Box.createVerticalStrut(20));
-
         mainPanel.add(passwordLabel);
         mainPanel.add(Box.createVerticalStrut(8));
-
         mainPanel.add(passwordField);
         mainPanel.add(Box.createVerticalStrut(30));
-
         mainPanel.add(loginButton);
         mainPanel.add(Box.createVerticalStrut(15));
-
         mainPanel.add(errorLabel);
 
         setContentPane(mainPanel);
@@ -179,11 +141,9 @@ public class LoginFrame extends JFrame {
     private void authenticate() {
 
         String username = usernameField.getText().trim();
-
         char[] password = passwordField.getPassword();
 
         loginButton.setEnabled(false);
-
         errorLabel.setText(" ");
 
         try {
@@ -195,21 +155,19 @@ public class LoginFrame extends JFrame {
 
                 User user = result.getData();
 
-                JOptionPane.showMessageDialog(
-                        this,
-                        "Welcome, " + user.getFullName() + "!",
-                        "Login Successful",
-                        JOptionPane.INFORMATION_MESSAGE
+                MainFrame mainFrame = new MainFrame(
+                        authService,
+                        user
                 );
 
-                openMainApplication();
+                mainFrame.setVisible(true);
+
+                dispose();
 
             } else {
 
                 errorLabel.setText(result.getMessage());
-
                 passwordField.setText("");
-
             }
 
         } catch (RuntimeException exception) {
@@ -221,19 +179,7 @@ public class LoginFrame extends JFrame {
         } finally {
 
             Arrays.fill(password, '\0');
-
             loginButton.setEnabled(true);
-
         }
     }
-
-    private void openMainApplication() {
-
-        /*
-         *TODO: when implementing the application shell.
-         */
-
-        dispose();
-    }
-
 }
