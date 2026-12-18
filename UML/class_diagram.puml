@@ -1,0 +1,683 @@
+' CareFlow CLASS DIAGRAMS. Render: plantuml careflow_class_diagrams.puml
+' Legend: <|-- inheritance, <|.. realization, *-- composition, o-- aggregation, --> association, ..> dependency
+
+@startuml fig_class_master
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam linetype polyline
+skinparam nodesep 30
+skinparam ranksep 45
+skinparam packageStyle rectangle
+hide empty members
+
+package "ui" #F4F7FB {
+  class LoginFrame
+  class MainFrame
+  class "XxxPanel\n(Dashboard, Patients, Booking, Queue,\nConsultation, Pharmacy, Billing,\nReports, Administration)" as Panels <<screens>>
+  class BackgroundTask
+}
+
+package "service" #EEF6EE {
+  class PatientService <<synchronized>> {
+    +register(...): OperationResult<Patient>
+    +update(...)
+    +search(query): List<Patient>
+  }
+  class DoctorService <<synchronized>>
+  class AppointmentService <<synchronized>> {
+    +book(patientId, doctorId, slot)
+    +reschedule(id, newSlot)
+    +cancel(id)
+    +checkIn(id)
+    +freeSlots(doctorId, date)
+  }
+  class QueueService <<synchronized>> {
+    +checkIn(appointmentId, priority): QueueEntry
+    +callNext(): QueueEntry
+    +markNoShow(entryId)
+  }
+  class ConsultationService
+  class ConsultationFacade <<synchronized>> {
+    +completeVisit(...): OperationResult<Consultation>
+  }
+  class DispensingService {
+    +dispense(prescriptionId, quantities)
+    +reject(prescriptionId, reason)
+  }
+  class PaymentService {
+    +pay(invoiceId, amount, method, reference)
+    +balanceOf(invoiceId)
+  }
+  abstract class ValidationHandler {
+    -nextHandler: ValidationHandler
+    +setNext(h): ValidationHandler
+    +handle(): OperationResult<Void>
+    #{abstract} validate(): OperationResult<Void>
+  }
+  class PermissionHandler
+  class PatientActiveHandler
+  class DoctorActiveHandler
+  class ScheduleHandler
+  class SlotFreeHandler
+}
+
+package "domain.people" #FFF8EC {
+  class Patient {
+    -id: String
+    -name: String
+    -phone: String
+    -birthDate: LocalDate
+    -address: String
+    -emergencyContact: String
+    -active: boolean
+  }
+  class Doctor {
+    -id: String
+    -name: String
+    -departmentId: String
+    -specialty: String
+    -fee: BigDecimal
+    -active: boolean
+  }
+  class Department {
+    -id: String
+    -name: String
+    -description: String
+  }
+  class WorkingSchedule {
+    -daysOfWeek: Set<DayOfWeek>
+    -startTime: LocalTime
+    -endTime: LocalTime
+    -slotMinutes: int
+  }
+}
+
+package "domain.scheduling" #FFF8EC {
+  class Appointment {
+    -id: String
+    -patientId: String
+    -doctorId: String
+    -createdAt: LocalDateTime
+    +book()
+    +checkIn()
+    +start()
+    +complete()
+    +cancel()
+    +reschedule(newSlot)
+  }
+  class TimeSlot <<value>> {
+    -doctorId: String
+    -date: LocalDate
+    -start: LocalTime
+    +overlaps(other): boolean
+  }
+  interface AppointmentState {
+    +book(a)
+    +checkIn(a)
+    +start(a)
+    +complete(a)
+    +cancel(a)
+    +reschedule(a, slot)
+    +name(): String
+  }
+  class BookedState
+  class CheckedInState
+  class InConsultationState
+  class CompletedState
+  class CancelledState
+  class NoShowState
+  interface SlotAllocationStrategy {
+    +choose(doctor, date, taken): LocalTime
+  }
+  class LeastLoadedStrategy
+}
+
+package "domain.care" #FFF8EC {
+  class QueueEntry {
+    -id: String
+    -appointmentId: String
+    -token: String
+    -arrivalSeq: long
+    -callCount: int
+    +markCalled()
+    +markServed()
+    +markNoShow()
+  }
+  enum Priority {
+    EMERGENCY
+    URGENT
+    NORMAL
+  }
+  enum QueueStatus {
+    WAITING
+    CALLED
+    SERVED
+    NO_SHOW
+  }
+  interface QueuePriorityPolicy {
+    +order(waiting): List<QueueEntry>
+  }
+  class PriorityThenArrivalPolicy
+  class Consultation {
+    -id: String
+    -appointmentId: String
+    -patientId: String
+    -doctorId: String
+    -symptoms: String
+    -diagnosis: String
+    -completed: boolean
+  }
+  class MedicalRecord {
+    +add(c: Consultation)
+    +consultationsOf(patientId)
+  }
+}
+
+package "domain.pharmacy" #FFF8EC {
+  class Medication {
+    -code: String
+    -name: String
+    -form: String
+    -strength: String
+    -unitPrice: BigDecimal
+  }
+  class StockItem {
+    -medicationCode: String
+    -quantity: int
+    -reorderLevel: int
+    +take(n)
+    +receive(n)
+    +isLow(): boolean
+  }
+  class Prescription {
+    -id: String
+    -appointmentId: String
+    -patientId: String
+    +addItem(code, units)
+    +dispense(code, units): int
+    +reject(reason)
+  }
+  class PrescriptionItem {
+    -medicationCode: String
+    -requested: int
+    -dispensed: int
+  }
+  enum "Prescription.Status" as PStatus {
+    PENDING
+    PARTIALLY_DISPENSED
+    DISPENSED
+    REJECTED
+  }
+}
+
+package "domain.billing" #FFF8EC {
+  class Invoice {
+    -id: String
+    -patientId: String
+    +addItem(item)
+    +total(calc): BigDecimal
+    +balance(calc): BigDecimal
+    +recordPayment(p, calc)
+  }
+  class InvoiceItem {
+    -description: String
+    -quantity: int
+    -unitPrice: BigDecimal
+    +amount(): BigDecimal
+  }
+  class Payment <<immutable>> {
+    -id: String
+    -amount: BigDecimal
+    -reference: String
+    -paidAt: LocalDateTime
+  }
+  enum "Invoice.Status" as IStatus {
+    UNPAID
+    PARTIALLY_PAID
+    PAID
+  }
+  enum "Payment.Method" as PMethod {
+    CASH
+    CARD
+    INSURANCE
+  }
+  interface PriceCalculator {
+    +total(invoice): BigDecimal
+  }
+  class BasePriceCalculator
+  abstract class DiscountDecorator {
+    -inner: PriceCalculator
+    -rate: BigDecimal
+  }
+  class PercentDiscount
+  class LimitGuardDecorator {
+    -maxDiscount: BigDecimal
+  }
+}
+
+package "persistence" #EEF1FA {
+  interface "Repository<T, ID>" as Repository {
+    +findAll(): List<T>
+    +findById(id): Optional<T>
+    +findBy(p): Optional<T>
+    +save(entity)
+    +delete(id)
+  }
+  class "FileRepository<T, ID>" as FileRepository <<synchronized>>
+  interface StorageAdapter {
+    +read(file): List<String>
+    +write(file, lines)
+  }
+  class CsvStorageAdapter
+  interface "Serializer<T>" as Serializer {
+    +header(): String
+    +toRow(e): String
+    +fromRow(row): T
+  }
+  class "XxxCsvSerializer\n(one per entity)" as XSer
+  class RepositoryFactory
+  class BackupManager
+}
+
+package "platform" #EEF1FA {
+  class EventBus {
+    +subscribe(type, listener)
+    +publish(event)
+  }
+  class ActivityLog
+  class IdGenerator <<synchronized>> {
+    +next(prefix): String
+  }
+  interface Clock {
+    +now()
+    +today()
+  }
+  class SystemClock
+  class SystemConfiguration
+}
+
+package "core" #EEF1FA {
+  class "OperationResult<T>" as OperationResult {
+    +ok(): boolean
+    +code(): ResultCode
+    +message(): String
+    +value(): T
+  }
+  enum ResultCode {
+    SUCCESS
+    VALIDATION_ERROR
+    NOT_AUTHORIZED
+    NOT_FOUND
+    SLOT_TAKEN
+    STOCK_SHORT
+    OVERPAYMENT
+    ...
+  }
+  class HospitalException
+  class NotAuthorizedException
+  class PersistenceException
+  class DataCorruptionException
+  class DiscountLimitException
+}
+
+package "security" #F6EEF8 {
+  class User {
+    -id: String
+    -username: String
+    -fullName: String
+    -passwordSalt: String
+    -passwordHash: String
+    -active: boolean
+  }
+  enum Role {
+    ADMINISTRATOR
+    RECEPTIONIST
+    DOCTOR
+    PHARMACIST
+    ACCOUNTANT
+  }
+  enum Permission {
+    VIEW_PATIENTS
+    MANAGE_APPOINTMENTS
+    DISPENSE_MEDICATION
+    VIEW_REPORTS
+    ...
+  }
+  class AuthService {
+    +login(username, password)
+    +logout()
+  }
+  class AuthorizationService {
+    +hasPermission(user, p): boolean
+  }
+  class PasswordHasher
+  class Session
+}
+
+package "report / dashboard" #F6EEF8 {
+  abstract class ReportGenerator {
+    -title: String
+    +{final} generate(query): ReportResult
+    #collect()
+    #filter(rows, query)
+    #sort(rows, query)
+    #format()
+    #render(rows, columns)
+  }
+  class DailyReport
+  class RevenueReport
+  class StockReport
+  class ReportQuery
+  class ReportResult
+  class ReportRow <<record>>
+  interface MetricProvider {
+    +getMetrics(): Map<String,Object>
+  }
+  class DashboardService
+}
+
+' ---------- inheritance / realization
+AppointmentState <|.. BookedState
+AppointmentState <|.. CheckedInState
+AppointmentState <|.. InConsultationState
+AppointmentState <|.. CompletedState
+AppointmentState <|.. CancelledState
+AppointmentState <|.. NoShowState
+SlotAllocationStrategy <|.. LeastLoadedStrategy
+QueuePriorityPolicy <|.. PriorityThenArrivalPolicy
+PriceCalculator <|.. BasePriceCalculator
+PriceCalculator <|.. DiscountDecorator
+PriceCalculator <|.. LimitGuardDecorator
+DiscountDecorator <|-- PercentDiscount
+ValidationHandler <|-- PermissionHandler
+ValidationHandler <|-- PatientActiveHandler
+ValidationHandler <|-- DoctorActiveHandler
+ValidationHandler <|-- ScheduleHandler
+ValidationHandler <|-- SlotFreeHandler
+Repository <|.. FileRepository
+StorageAdapter <|.. CsvStorageAdapter
+Serializer <|.. XSer
+Clock <|.. SystemClock
+ReportGenerator <|-- DailyReport
+ReportGenerator <|-- RevenueReport
+ReportGenerator <|-- StockReport
+HospitalException <|-- NotAuthorizedException
+PersistenceException <|-- DataCorruptionException
+
+' ---------- composition / aggregation (with multiplicities)
+Doctor *-- "1" WorkingSchedule
+Appointment *-- "1" TimeSlot
+Prescription *-- "1..*" PrescriptionItem
+Invoice *-- "0..*" InvoiceItem
+Invoice *-- "0..*" Payment
+Appointment o-- "1" AppointmentState : current state
+MedicalRecord o-- "0..*" Consultation
+DiscountDecorator o-- "1" PriceCalculator : inner
+LimitGuardDecorator o-- "2" PriceCalculator : base, discounted
+DashboardService o-- "0..*" MetricProvider
+ReportResult o-- "0..*" ReportRow
+ValidationHandler o-- "0..1" ValidationHandler : next
+
+' ---------- associations (with multiplicities)
+Doctor "*" --> "1" Department : departmentId
+Appointment "*" --> "1" Patient : patientId
+Appointment "*" --> "1" Doctor : doctorId
+QueueEntry "0..1" --> "1" Appointment : appointmentId
+QueueEntry --> Priority
+QueueEntry --> QueueStatus
+Prescription "*" --> "1" Appointment : appointmentId
+Prescription --> PStatus
+PrescriptionItem "*" --> "1" Medication : medicationCode
+StockItem "0..1" --> "1" Medication : medicationCode
+Invoice --> IStatus
+Payment --> PMethod
+Consultation "*" --> "1" Appointment : appointmentId
+User --> Role
+AuthorizationService ..> Permission
+Session "1" --> "0..1" User : current
+Session --> AuthorizationService
+AuthService --> PasswordHasher
+AuthService --> Session
+OperationResult --> ResultCode
+FileRepository --> StorageAdapter
+FileRepository --> Serializer
+DashboardService --> ActivityLog
+ActivityLog ..> EventBus : subscribes
+
+' ---------- dependencies
+AppointmentService --> SlotAllocationStrategy
+AppointmentService ..> ValidationHandler
+AppointmentService ..> EventBus : publishes
+AppointmentService ..> OperationResult
+PatientService ..> Patient
+DoctorService ..> Doctor
+QueueService --> QueuePriorityPolicy
+QueueService ..> QueueEntry
+ConsultationService ..> MedicalRecord
+ConsultationFacade --> ConsultationService
+ConsultationFacade --> AppointmentService
+ConsultationFacade --> QueueService
+ConsultationFacade ..> Prescription
+ConsultationFacade ..> EventBus
+DispensingService ..> Prescription
+DispensingService ..> StockItem
+DispensingService ..> EventBus
+PaymentService ..> Invoice
+PaymentService ..> Payment
+PaymentService --> PriceCalculator
+PaymentService ..> DiscountLimitException
+Invoice ..> PriceCalculator
+RepositoryFactory ..> FileRepository : creates
+RepositoryFactory ..> CsvStorageAdapter
+CsvStorageAdapter ..> BackupManager
+FileRepository ..> PersistenceException : throws
+ReportGenerator ..> ReportQuery
+LoginFrame --> AuthService
+MainFrame --> Session
+Panels ..> BackgroundTask
+note bottom of Panels
+  Screens call the service classes (PatientService,
+  AppointmentService, QueueService, ConsultationFacade,
+  DispensingService, PaymentService, DashboardService,
+  ReportGenerator). These dependencies are omitted
+  for readability.
+end note
+@enduml
+
+@startuml fig_class_infrastructure
+skinparam classAttributeIconSize 0
+hide empty members
+package "persistence" {
+  interface "Repository<T, ID>" as Repository {
+    +findAll(): List<T>
+    +findById(id): Optional<T>
+    +findBy(p): Optional<T>
+    +save(entity)
+    +delete(id)
+  }
+  class "FileRepository<T, ID>" as FileRepository {
+    -entities: Map<ID,T>
+    +save(entity)  <<synchronized>>
+    -load()
+    -persist()
+  }
+  class InvoiceRepository
+  class PrescriptionRepository
+  interface StorageAdapter {
+    +read(file): List<String>
+    +write(file, lines)
+  }
+  class CsvStorageAdapter
+  interface "Serializer<T>" as Serializer {
+    +header(): String
+    +toRow(e): String
+    +fromRow(row): T
+  }
+  class CsvFormat <<utility>>
+  class "<<one per entity>>\nXxxCsvSerializer" as XS
+  class RepositoryFactory {
+    +userRepository()
+    +patientRepository()
+    +invoiceRepository()
+    ...
+  }
+  class BackupManager
+  Repository <|.. FileRepository
+  FileRepository <|-- InvoiceRepository
+  FileRepository <|-- PrescriptionRepository
+  FileRepository --> StorageAdapter
+  FileRepository --> Serializer
+  StorageAdapter <|.. CsvStorageAdapter
+  Serializer <|.. XS
+  XS ..> CsvFormat
+  RepositoryFactory ..> FileRepository : creates
+  RepositoryFactory ..> CsvStorageAdapter
+  CsvStorageAdapter ..> BackupManager
+}
+package "platform" {
+  class EventBus {
+    +subscribe(type, listener)
+    +publish(event)
+  }
+  class ActivityLog {
+    +record(actor, action, details)
+    +recent(limit)
+  }
+  class IdGenerator <<synchronized>> {
+    +next(prefix): String
+  }
+  interface Clock {
+    +now()
+    +today()
+  }
+  class SystemClock
+  class SystemConfiguration
+  Clock <|.. SystemClock
+  ActivityLog ..> EventBus : subscribes
+}
+package "core" {
+  class "OperationResult<T>" as OperationResult {
+    +ok(): boolean
+    +code(): ResultCode
+    +message(): String
+    +value(): T
+  }
+  enum ResultCode
+  class Validator <<utility>>
+  class ErrorMessageMapper <<utility>>
+  class AppLogger <<utility>>
+  class HospitalException
+  class PersistenceException
+  class DataCorruptionException
+  class NotAuthorizedException
+  OperationResult --> ResultCode
+  HospitalException <|-- NotAuthorizedException
+  PersistenceException <|-- DataCorruptionException
+  ErrorMessageMapper ..> ResultCode
+}
+FileRepository ..> PersistenceException : throws
+FileRepository ..> DataCorruptionException : throws
+@enduml
+
+@startuml fig_class_security_reports_dashboard
+skinparam classAttributeIconSize 0
+hide empty members
+package "security" {
+  class User {
+    -id
+    -username
+    -fullName
+    -role: Role
+    -passwordSalt
+    -passwordHash
+    -active: boolean
+  }
+  enum Role
+  enum Permission
+  class PasswordHasher {
+    +hashPassword(pw): PasswordData
+    +verifyPassword(pw, salt, hash): boolean
+  }
+  class AuthService {
+    +login(username, password): OperationResult<User>
+    +logout()
+  }
+  class AuthorizationService {
+    +hasPermission(user, permission): boolean
+    +getPermissions(role): Set<Permission>
+  }
+  class Session {
+    -currentUser: User
+    +login(user)
+    +logout()
+    +require(permission)
+  }
+  User --> Role
+  AuthService --> PasswordHasher
+  AuthService --> Session
+  AuthService ..> "Repository<User>" 
+  Session --> AuthorizationService
+  AuthorizationService ..> Permission
+  AuthorizationService ..> Role
+}
+package "report" {
+  abstract class ReportGenerator {
+    -title: String
+    -dataSource: Supplier<List<ReportRow>>
+    +{final} generate(query): ReportResult
+    #collect(): List<ReportRow>
+    #filter(rows, query): List<ReportRow>
+    #sort(rows, query): List<ReportRow>
+    #format(): List<String>
+    #render(rows, columns): ReportResult
+  }
+  class DailyReport
+  class RevenueReport
+  class StockReport
+  class ReportQuery
+  class ReportResult
+  class ReportRow <<record>>
+  ReportGenerator <|-- DailyReport
+  ReportGenerator <|-- RevenueReport
+  ReportGenerator <|-- StockReport
+  ReportGenerator ..> ReportQuery
+  ReportGenerator ..> ReportResult
+  ReportResult o-- "*" ReportRow
+}
+package "dashboard" {
+  interface MetricProvider {
+    +getMetrics(): Map<String,Object>
+  }
+  class DashboardService {
+    +registerProvider(p)
+    +getMetrics()
+    +getRecentActivity(limit)
+  }
+  DashboardService o-- "*" MetricProvider
+  DashboardService --> ActivityLog
+}
+package "app" {
+  class CareFlowApp <<composition root>>
+  class DashboardMetrics
+  class ReportSources
+  DashboardMetrics ..|> MetricProvider
+}
+package "ui" {
+  class LoginFrame
+  class MainFrame
+  class DashboardPanel
+  class ReportsPanel
+  class AdministrationPanel
+  class BackgroundTask
+  class Toast
+  class DataTable
+  LoginFrame --> AuthService
+  MainFrame --> Session
+  DashboardPanel --> DashboardService
+  ReportsPanel --> ReportGenerator
+  DashboardPanel ..> BackgroundTask
+}
+CareFlowApp ..> LoginFrame : creates
+CareFlowApp ..> DashboardService : wires
+CareFlowApp ..> ReportGenerator : wires
+@enduml

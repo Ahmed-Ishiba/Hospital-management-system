@@ -1,0 +1,174 @@
+' Additional diagrams of the required types. Render: plantuml careflow_more_diagrams.puml
+
+@startuml fig_seq_payment
+autonumber
+actor Accountant
+participant PaymentDialog
+participant PaymentService
+participant "Repository<Invoice>" as InvRepo
+participant "Repository<Payment>" as PayRepo
+participant IdGenerator
+participant Invoice
+participant PriceCalculator
+participant EventBus
+Accountant -> PaymentDialog : enter amount, method, reference
+PaymentDialog -> PaymentService : pay(invoiceId, amount, method, reference)
+activate PaymentService
+PaymentService -> PaymentService : validate input (amount > 0, method set,\ncard/insurance needs a reference)
+alt invalid input
+  PaymentService --> PaymentDialog : failure(INVALID_AMOUNT / VALIDATION_ERROR)
+else valid
+  PaymentService -> InvRepo : findById(invoiceId)
+  alt invoice not found
+    PaymentService --> PaymentDialog : failure(NOT_FOUND)
+  else invoice already PAID (closed)
+    PaymentService --> PaymentDialog : failure(INVOICE_PAID)
+  else reference already used
+    PaymentService --> PaymentDialog : failure(DUPLICATE_REFERENCE)
+  else open invoice
+    PaymentService -> Invoice : balance(calculator)
+    Invoice -> PriceCalculator : total(invoice)
+    PriceCalculator --> Invoice : total (discount limit guarded)
+    Invoice --> PaymentService : remaining balance
+    alt amount > balance
+      PaymentService --> PaymentDialog : failure(OVERPAYMENT)
+    else amount <= balance
+      PaymentService -> IdGenerator : next("PAY")
+      PaymentService -> Invoice : recordPayment(payment, calculator)
+      note right : status becomes PARTIALLY_PAID or PAID
+      PaymentService -> PayRepo : save(payment)
+      PaymentService -> InvRepo : save(invoice)
+      PaymentService -> EventBus : publish(PaymentReceived)
+      PaymentService --> PaymentDialog : success(payment)
+      PaymentDialog --> Accountant : receipt / updated balance
+    end
+  end
+end
+deactivate PaymentService
+@enduml
+
+@startuml fig_seq_dispense
+autonumber
+actor Pharmacist
+participant PharmacyPanel
+participant DispensingService
+participant "Repository<Prescription>" as RxRepo
+participant "Repository<StockItem>" as StockRepo
+participant Prescription
+participant StockItem
+participant EventBus
+Pharmacist -> PharmacyPanel : choose prescription, enter quantities
+PharmacyPanel -> DispensingService : dispense(prescriptionId, quantities)
+activate DispensingService
+DispensingService -> RxRepo : findById(prescriptionId)
+alt not found
+  DispensingService --> PharmacyPanel : failure(NOT_FOUND)
+else already DISPENSED or REJECTED
+  DispensingService --> PharmacyPanel : failure(INVALID_TRANSITION)
+else open prescription
+  group first pass: validate every line (nothing changed yet)
+    loop each (medicationCode, units)
+      DispensingService -> Prescription : findItem(code)
+      DispensingService -> StockRepo : findById(code)
+      DispensingService -> StockItem : available()
+      note right : needed = min(units, remaining)\nunits <= 0 -> INVALID_AMOUNT\nno stock row -> NOT_FOUND\navailable < needed -> STOCK_SHORT
+    end
+  end
+  alt any line invalid
+    DispensingService --> PharmacyPanel : failure(code, message)\n(stock unchanged)
+  else all lines valid
+    group second pass: apply
+      loop each line
+        DispensingService -> Prescription : dispense(code, needed)
+        DispensingService -> StockItem : take(needed)
+        DispensingService -> StockRepo : save(stockItem)
+      end
+    end
+    DispensingService -> RxRepo : save(prescription)
+    note right : commit point\nstatus PARTIALLY_DISPENSED or DISPENSED
+    DispensingService -> EventBus : publish(PrescriptionDispensed)
+    opt stock at or below reorder level
+      DispensingService -> EventBus : publish(StockLow)
+    end
+    DispensingService --> PharmacyPanel : success(prescription)
+    PharmacyPanel --> Pharmacist : updated stock and status
+  end
+end
+deactivate DispensingService
+@enduml
+
+@startuml fig_state_queue_entry
+[*] --> WAITING : check-in (token issued)
+WAITING --> CALLED : callNext()\n[highest priority, earliest arrival]\ncallCount++
+CALLED --> CALLED : re-call (no response)\ncallCount++
+CALLED --> SERVED : consultation completed
+WAITING --> SERVED : closeByAppointment()
+CALLED --> NO_SHOW : no response limit reached /\nreceptionist marks no-show
+WAITING --> NO_SHOW : markNoShow()
+SERVED --> [*]
+NO_SHOW --> [*]
+note right of NO_SHOW
+  Linked appointment is also
+  marked NO_SHOW.
+  A NO_SHOW entry cannot be
+  called or served again.
+end note
+note right of SERVED
+  A SERVED entry cannot become
+  NO_SHOW or be called again.
+end note
+@enduml
+
+@startuml fig_usecase_clinical_financial
+left to right direction
+skinparam packageStyle rectangle
+actor Receptionist as REC
+actor Doctor as DOC
+actor Pharmacist as PHA
+actor Accountant as ACC
+actor "Event Bus /\nDashboard" as SYS <<system>>
+rectangle "Patient visit: clinical and financial workflow" {
+  usecase "Check in patient" as C1
+  usecase "Assign queue token" as C2
+  usecase "Handle no-response\n(re-call, re-queue, no-show)" as C3
+  usecase "Call next patient" as C4
+  usecase "Conduct consultation" as C5
+  usecase "Record vitals,\ndiagnosis, notes" as C6
+  usecase "Request medical tests" as C7
+  usecase "Create prescription" as C8
+  usecase "Complete visit" as C9
+  usecase "Review pending\nprescriptions" as C10
+  usecase "Dispense medication" as C11
+  usecase "Reject prescription" as C12
+  usecase "Handle partial stock" as C13
+  usecase "Create invoice" as C14
+  usecase "Record payment" as C15
+  usecase "Apply discount" as C16
+  usecase "Reject invalid /\nduplicate payment" as C17
+  usecase "Refresh dashboard\nand activity feed" as C18
+}
+REC --> C1
+REC --> C3
+DOC --> C4
+DOC --> C5
+PHA --> C10
+PHA --> C11
+ACC --> C14
+ACC --> C15
+SYS --> C18
+C1 ..> C2 : <<include>>
+C5 ..> C6 : <<include>>
+C5 ..> C9 : <<include>>
+C7 ..> C5 : <<extend>>
+C8 ..> C5 : <<extend>>
+C3 ..> C4 : <<extend>>
+C11 ..> C10 : <<include>>
+C12 ..> C10 : <<extend>>
+C13 ..> C11 : <<extend>>
+C16 ..> C14 : <<extend>>
+C17 ..> C15 : <<extend>>
+C9 ..> C14 : <<include>>
+C9 ..> C18 : <<include>>
+C15 ..> C18 : <<include>>
+C11 ..> C18 : <<include>>
+@enduml

@@ -1,0 +1,210 @@
+' CareFlow diagrams. Render all with: plantuml careflow_diagrams.puml  (one PNG per @startuml name)
+
+@startuml fig_usecase
+left to right direction
+skinparam packageStyle rectangle
+actor Administrator as ADM
+actor Receptionist as REC
+actor Doctor as DOC
+actor Pharmacist as PHA
+actor Accountant as ACC
+rectangle "CareFlow Hospital Management System" {
+  usecase "Log in / out" as UC1
+  usecase "Manage users, roles,\nconfiguration" as UC2
+  usecase "Manage doctors\nand departments" as UC3
+  usecase "Register / edit / search\npatients" as UC4
+  usecase "Book / reschedule /\ncancel appointment" as UC5
+  usecase "Check in patient\n(issue queue token)" as UC6
+  usecase "Manage queue\n(re-queue, no-show)" as UC7
+  usecase "Call next patient" as UC8
+  usecase "Perform consultation\n(vitals, diagnosis, notes, tests)" as UC9
+  usecase "Prescribe medication" as UC10
+  usecase "Complete visit" as UC11
+  usecase "Dispense / reject\nprescription" as UC12
+  usecase "Manage inventory" as UC13
+  usecase "Create invoice" as UC14
+  usecase "Record payment" as UC15
+  usecase "View dashboard" as UC16
+  usecase "Generate / export reports" as UC17
+}
+ADM --> UC2
+ADM --> UC3
+ADM --> UC17
+REC --> UC4
+REC --> UC5
+REC --> UC6
+REC --> UC7
+DOC --> UC8
+DOC --> UC9
+PHA --> UC12
+PHA --> UC13
+ACC --> UC14
+ACC --> UC15
+ACC --> UC17
+ADM --> UC16
+REC --> UC16
+DOC --> UC16
+PHA --> UC16
+ACC --> UC16
+UC9 ..> UC10 : <<include>>
+UC9 ..> UC11 : <<include>>
+UC1 <.. UC2 : <<include>>
+@enduml
+
+@startuml fig_seq_booking
+autonumber
+actor Receptionist
+participant BookingDialog
+participant AppointmentService <<synchronized>>
+participant "Validation chain" as Chain
+participant "Repository<Appointment>" as Repo
+participant EventBus
+participant ActivityLog
+Receptionist -> BookingDialog : choose patient, doctor, date, slot
+BookingDialog -> AppointmentService : book(patientId, doctorId, slot)
+activate AppointmentService
+note right of AppointmentService : lock acquired\n(check and save are one critical section)
+AppointmentService -> Chain : handle()
+note right
+  Permission -> PatientActive -> DoctorActive
+  -> Schedule (working hours) -> SlotFree
+end note
+alt a rule fails (e.g. slot already taken)
+  Chain --> AppointmentService : failure(code, message)
+  AppointmentService --> BookingDialog : OperationResult.failure
+  BookingDialog --> Receptionist : show readable message
+else all rules pass
+  Chain --> AppointmentService : success
+  AppointmentService -> AppointmentService : new Appointment(id, ..., BookedState)
+  AppointmentService -> Repo : save(appointment)
+  alt persistence fails
+    Repo --> AppointmentService : PersistenceException (state rolled back)
+    AppointmentService --> BookingDialog : failure("could not save")
+  else saved
+    AppointmentService -> EventBus : publish(AppointmentBooked)
+    EventBus -> ActivityLog : notify subscribers
+    AppointmentService --> BookingDialog : OperationResult.success(appointment)
+    BookingDialog --> Receptionist : confirmation toast
+  end
+end
+deactivate AppointmentService
+note over BookingDialog
+  A second caller booking the same slot waits for the lock,
+  then fails at SlotFree: only one success is ever reported.
+end note
+@enduml
+
+@startuml fig_seq_complete_visit
+autonumber
+actor Doctor
+participant ConsultationPanel
+participant ConsultationFacade <<synchronized>>
+participant ConsultationService
+participant "Repository<Prescription>" as PrescRepo
+participant AppointmentService
+participant QueueService
+participant EventBus
+Doctor -> ConsultationPanel : Complete Visit
+ConsultationPanel -> ConsultationFacade : completeVisit(...)
+activate ConsultationFacade
+ConsultationFacade -> ConsultationService : save consultation draft
+ConsultationFacade -> PrescRepo : save(prescription)
+ConsultationFacade -> AppointmentService : complete(appointmentId)
+alt appointment cannot be completed or later step fails
+  ConsultationFacade -> PrescRepo : delete(prescription)  <<compensation>>
+  ConsultationFacade -> ConsultationService : revert draft  <<compensation>>
+  ConsultationFacade --> ConsultationPanel : OperationResult.failure(message)
+  ConsultationPanel --> Doctor : error message
+else success
+  ConsultationFacade -> QueueService : closeByAppointment(appointmentId)
+  ConsultationFacade -> EventBus : publish(VisitCompleted)
+  ConsultationFacade --> ConsultationPanel : OperationResult.success(consultation)
+  ConsultationPanel --> Doctor : visit completed
+end
+deactivate ConsultationFacade
+@enduml
+
+@startuml fig_activity_visit
+|Receptionist|
+start
+:Register patient (if new);
+:Book appointment;
+:Patient arrives;
+:Check in (appointment must be BOOKED\nand scheduled for today);
+:Queue token issued\nappointment -> CHECKED_IN;
+|Doctor|
+:Call next patient\n(priority, then arrival);
+if (Patient responds?) then (yes)
+  :Start consultation\nappointment -> IN_PROGRESS;
+  :Record vitals, diagnosis, notes;
+  if (Tests needed?) then (yes)
+    :Request medical tests;
+  endif
+  if (Medication needed?) then (yes)
+    :Create prescription;
+  endif
+  :Complete visit\nappointment -> COMPLETED;
+else (no, up to limit)
+  :Re-call or mark NO_RESPONSE;
+  |Receptionist|
+  :Re-queue or mark NO_SHOW;
+  stop
+endif
+|Pharmacist|
+if (Prescription exists?) then (yes)
+  :Review pending prescription;
+  if (Enough stock?) then (yes)
+    :Dispense (full);
+  elseif (Partly available) then
+    :Dispense partially;
+  else (no)
+    :Reject with reason;
+  endif
+endif
+|Accountant|
+:Create / update invoice\n(consultation fee, tests, medication);
+repeat
+  :Record payment (full or partial);
+repeat while (Balance remaining?) is (yes)
+->no;
+:Invoice PAID;
+stop
+@enduml
+
+@startuml fig_state_appointment
+[*] --> BOOKED : book()
+BOOKED --> CHECKED_IN : checkIn()
+BOOKED --> CANCELLED : cancel()
+BOOKED --> NO_SHOW : markNoShow()
+BOOKED --> BOOKED : reschedule(newSlot)
+CHECKED_IN --> IN_PROGRESS : start()
+CHECKED_IN --> CANCELLED : cancel()
+CHECKED_IN --> NO_SHOW : markNoShow()
+IN_PROGRESS --> COMPLETED : complete()
+COMPLETED --> [*]
+CANCELLED --> [*]
+NO_SHOW --> [*]
+note right of COMPLETED : terminal states reject every transition\nwith a refusal OperationResult
+@enduml
+
+@startuml fig_state_invoice
+[*] --> UNPAID : invoice created
+UNPAID --> PARTIALLY_PAID : payment < balance
+UNPAID --> PAID : payment = balance
+PARTIALLY_PAID --> PARTIALLY_PAID : payment < balance
+PARTIALLY_PAID --> PAID : payment = balance
+PAID --> [*]
+note right of PAID : closed: no new items,\nno further payments
+note bottom of UNPAID : rejected: amount <= 0,\namount > balance,\nduplicate reference
+@enduml
+
+@startuml fig_state_prescription
+[*] --> PENDING : created in consultation
+PENDING --> PARTIALLY_DISPENSED : some lines partly dispensed
+PENDING --> DISPENSED : all lines fully dispensed
+PENDING --> REJECTED : reject(reason)\n(nothing dispensed yet)
+PARTIALLY_DISPENSED --> PARTIALLY_DISPENSED : dispense more
+PARTIALLY_DISPENSED --> DISPENSED : remaining = 0
+DISPENSED --> [*]
+REJECTED --> [*]
+@enduml
