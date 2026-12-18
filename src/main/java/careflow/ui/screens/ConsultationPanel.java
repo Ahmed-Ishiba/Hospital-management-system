@@ -1,3 +1,8 @@
+/*
+ * ConsultationPanel.java - the doctor's consultation screen.
+ * Loads a patient header and history, collects vitals, diagnosis, tests and structured
+ * prescription lines, and hands the completed visit to the injected CompleteVisitHandler.
+ */
 package careflow.ui.screens;
 
 import careflow.domain.care.Consultation;

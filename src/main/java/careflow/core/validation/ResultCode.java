@@ -1,3 +1,9 @@
+/*
+ * ResultCode.java - the outcome codes carried by OperationResult.
+ * SUCCESS marks an accepted operation; the remaining values let services report business
+ * refusals (missing records, unauthorized actions, stock shortfalls, payment problems)
+ * without throwing exceptions for expected cases.
+ */
 package careflow.core.validation;
 
 public enum ResultCode {

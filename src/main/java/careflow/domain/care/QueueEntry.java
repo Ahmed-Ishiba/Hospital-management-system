@@ -1,3 +1,8 @@
+/*
+ * QueueEntry.java - one patient's place in the waiting queue.
+ * Records the appointment, queue token, priority, arrival order, status and how many
+ * times the patient was called; markCalled, markServed and markNoShow guard transitions.
+ */
 package careflow.domain.care;
 
 import java.util.Objects;

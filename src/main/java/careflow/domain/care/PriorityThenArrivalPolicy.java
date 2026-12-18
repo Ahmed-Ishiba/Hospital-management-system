@@ -1,3 +1,8 @@
+/*
+ * PriorityThenArrivalPolicy.java - default QueuePriorityPolicy implementation.
+ * Keeps only WAITING entries and orders them by priority rank, then by arrival sequence
+ * so earlier arrivals win ties at the same priority.
+ */
 package careflow.domain.care;
 
 import java.util.ArrayList;

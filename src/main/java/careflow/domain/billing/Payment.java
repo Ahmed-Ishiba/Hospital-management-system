@@ -1,4 +1,8 @@
-
+/*
+ * Payment.java - one immutable payment recorded against an invoice.
+ * Carries the amount, method (CASH, CARD, INSURANCE), an optional reference (required for
+ * non-cash methods by PaymentService) and when it was paid; identity is the payment id.
+ */
 package careflow.domain.billing;
 
 import java.math.*;

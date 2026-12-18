@@ -1,3 +1,8 @@
+/*
+ * MedicalRecord.java - the completed consultation history of every patient.
+ * Only completed consultations may be added; history is returned newest first, and
+ * removeById() lets a failed visit completion roll back its draft entry.
+ */
 package careflow.domain.care;
 
 import java.util.ArrayList;

@@ -1,3 +1,7 @@
+/*
+ * Priority.java - queue priority levels with their ordering rank.
+ * A lower rank is served first (EMERGENCY before URGENT before NORMAL).
+ */
 package careflow.domain.care;
 
 public enum Priority {

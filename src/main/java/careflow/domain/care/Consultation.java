@@ -1,3 +1,8 @@
+/*
+ * Consultation.java - one medical visit record tied to an appointment, patient and doctor.
+ * Symptoms, vitals, tests and diagnosis can be edited until complete() is called; a
+ * diagnosis is required to complete, and a completed consultation becomes read-only.
+ */
 package careflow.domain.care;
 
 import java.time.LocalDateTime;

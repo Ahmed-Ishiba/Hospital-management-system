@@ -1,4 +1,8 @@
-
+/*
+ * InvoiceItem.java - one charge line on an invoice: description, quantity and unit price.
+ * Values are validated at construction, and amount() is always computed on demand so the
+ * line total can never drift from quantity x unitPrice.
+ */
 package careflow.domain.billing;
 
 import java.math.*;

@@ -1,3 +1,9 @@
+/*
+ * QueueService.java - in-memory waiting queue for check-ins.
+ * checkIn() issues an entry id and token and refuses a second active entry for the same
+ * appointment; callNext() returns the first waiting entry ordered by QueuePriorityPolicy;
+ * markServed/markNoShow move entries to their final status.
+ */
 package careflow.service;
 
 import careflow.domain.care.Priority;

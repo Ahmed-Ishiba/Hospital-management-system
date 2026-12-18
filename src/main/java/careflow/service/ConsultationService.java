@@ -1,3 +1,9 @@
+/*
+ * ConsultationService.java - in-memory manager for consultation visits.
+ * start() opens a draft; symptoms, vitals, tests and diagnosis are saved on it; complete()
+ * requires a diagnosis and files the visit into the MedicalRecord; revertConsultation()
+ * removes a draft when a later step of visit completion fails.
+ */
 package careflow.service;
 
 import careflow.domain.care.Consultation;

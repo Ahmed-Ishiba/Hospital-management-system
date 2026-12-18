@@ -1,3 +1,8 @@
+/*
+ * QueuePanel.java - the reception/queue screen.
+ * Accepts appointment and priority to check a patient in, shows the waiting list ordered
+ * by QueuePriorityPolicy with per-doctor counts, and offers Call Next and Mark No-Show.
+ */
 package careflow.ui.screens;
 
 import careflow.domain.care.Priority;

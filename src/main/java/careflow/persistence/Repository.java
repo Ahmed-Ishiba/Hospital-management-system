@@ -1,3 +1,7 @@
+/*
+ * Repository.java - generic storage contract used by services and the composition root.
+ * Hides persistence details behind CRUD-style operations so callers never touch CSV files.
+ */
 package careflow.persistence;
 
 import java.util.List;

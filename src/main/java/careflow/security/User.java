@@ -1,3 +1,7 @@
+/*
+ * User.java - staff account: id, username, display name, role, password salt/hash and
+ * an active flag. Deactivated accounts cannot sign in; hashes are produced by PasswordHasher.
+ */
 package careflow.security;
 
 public class User {
