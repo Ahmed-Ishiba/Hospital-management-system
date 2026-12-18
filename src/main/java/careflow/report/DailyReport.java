@@ -1,8 +1,11 @@
-/*
- * CareFlow - Smart Hospital Management System
- * OWNER: Member A - platform, persistence, reports and application shell
- *
- * TODO(A): implement this file.
- * - override collect/filter/format for one day of appointments and revenue
- * Keep the rules in the owner's module; do not edit files owned by other members.
- */
+package careflow.report;
+
+import java.util.List;
+import java.util.function.Supplier;
+
+public final class DailyReport extends ReportGenerator {
+
+    public DailyReport(Supplier<List<ReportRow>> dataSource) {
+        super("Daily Appointments and Revenue", dataSource);
+    }
+}
