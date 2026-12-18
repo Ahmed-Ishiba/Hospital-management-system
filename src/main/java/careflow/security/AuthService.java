@@ -2,7 +2,7 @@
 authenticate the user logins, handles the authentication in general
  */
 
-package com.careflow.security;
+package careflow.security;
 
 import careflow.core.validation.OperationResult;
 import careflow.core.validation.ResultCode;

@@ -4,7 +4,7 @@ logged in, use voltaile to ensure that it is present during multiple threads
 
 */
 
-package com.careflow.security;
+package careflow.security;
 
 public class Session {
 

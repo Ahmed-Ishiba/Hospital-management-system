@@ -8,7 +8,7 @@ for creating authentication logic
 */
 
 
-package com.careflow.ui.shell;
+package careflow.ui.shell;
 
 import com.careflow.security.AuthService;
 import com.careflow.security.User;
