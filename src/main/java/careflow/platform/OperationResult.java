@@ -1,3 +1,8 @@
+/*
+used to standerize the outcome of an operation
+use java generic class cause overengineering
+*/
+
 package careflow.core.validation;
 
 public class OperationResult<T> {
@@ -19,11 +24,7 @@ public class OperationResult<T> {
         this.value = value;
     }
 
-    // Successful operation
-    public static <T> OperationResult<T> success(
-            T value,
-            String message) {
-
+    public static <T> OperationResult<T> success(T value,String message) {
         return new OperationResult<>(
                 true,
                 ResultCode.SUCCESS,
@@ -33,10 +34,7 @@ public class OperationResult<T> {
     }
 
     // Failed operation
-    public static <T> OperationResult<T> failure(
-            ResultCode code,
-            String message) {
-
+    public static <T> OperationResult<T> failure(ResultCode code,String message) {
         return new OperationResult<>(
                 false,
                 code,
@@ -46,32 +44,17 @@ public class OperationResult<T> {
     }
 
     // Accessors
-    public boolean ok() {
-        return ok;
-    }
+    public boolean ok() {return ok;}
 
-    public ResultCode code() {
-        return code;
-    }
+    public ResultCode code() {return code;}
 
-    public String message() {
-        return message;
-    }
+    public String message() {return message;}
 
-    public T value() {
-        return value;
-    }
+    public T value() {return value;}
 
-    // Compatibility with your existing code
-    public boolean isSuccessful() {
-        return ok;
-    }
+    public boolean isSuccessful() {return ok;}
 
-    public T getData() {
-        return value;
-    }
+    public T getData() {return value;}
 
-    public String getMessage() {
-        return message;
-    }
+    public String getMessage() {return message;}
 }

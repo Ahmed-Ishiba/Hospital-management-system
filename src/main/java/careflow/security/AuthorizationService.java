@@ -1,0 +1,88 @@
+/*
+differs from the authservice bec it specifes what users are allowed what permissions
+*/
+
+package careflow.security;
+
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.Map;
+import java.util.Set;
+
+public class AuthorizationService {
+    private final Map<Role, Set<Permission>> rolePermissions;
+    public AuthorizationService() {
+        rolePermissions = new EnumMap<>(Role.class);
+        // Administrator
+        rolePermissions.put(
+                Role.ADMINISTRATOR,
+                EnumSet.allOf(Permission.class)
+        );
+        // Receptionist
+        rolePermissions.put(
+                Role.RECEPTIONIST,
+                EnumSet.of(
+                        Permission.VIEW_DASHBOARD,
+                        Permission.VIEW_PATIENTS,
+                        Permission.MANAGE_PATIENTS,
+                        Permission.VIEW_DOCTORS,
+                        Permission.VIEW_APPOINTMENTS,
+                        Permission.MANAGE_APPOINTMENTS,
+                        Permission.VIEW_QUEUE,
+                        Permission.MANAGE_QUEUE
+                )
+        );
+        // Doctor
+        rolePermissions.put(
+                Role.DOCTOR,
+                EnumSet.of(
+                        Permission.VIEW_DASHBOARD,
+                        Permission.VIEW_APPOINTMENTS,
+                        Permission.VIEW_QUEUE,
+                        Permission.VIEW_PATIENTS,
+                        Permission.VIEW_MEDICAL_RECORDS,
+                        Permission.MANAGE_MEDICAL_RECORDS
+                )
+        );
+        // Pharmacist
+        rolePermissions.put(
+                Role.PHARMACIST,
+                EnumSet.of(
+                        Permission.VIEW_DASHBOARD,
+                        Permission.VIEW_INVENTORY,
+                        Permission.MANAGE_INVENTORY,
+                        Permission.DISPENSE_MEDICATION
+                )
+        );
+        // Accountant
+        rolePermissions.put(
+                Role.ACCOUNTANT,
+                EnumSet.of(
+                        Permission.VIEW_DASHBOARD,
+                        Permission.VIEW_BILLING,
+                        Permission.MANAGE_BILLING,
+                        Permission.VIEW_REPORTS
+                )
+        );
+    }
+    public boolean hasPermission(User user,Permission permission) {
+        if (user == null || !user.isActive() || permission == null) {
+            return false;
+        }
+        Set<Permission> permissions =rolePermissions.get(user.getRole());
+        return permissions != null && permissions.contains(permission);
+    }
+
+    public Set<Permission> getPermissions(Role role) {
+
+        Set<Permission> permissions = rolePermissions.get(role);
+
+        if (permissions == null) {
+            return EnumSet.noneOf(Permission.class);
+        }
+
+        return EnumSet.copyOf(permissions);
+    }
+
+    public boolean isAuthorized(User user,Permission permission) {return hasPermission(user, permission);}
+}

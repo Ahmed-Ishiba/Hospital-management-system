@@ -137,47 +137,27 @@ public class LoginFrame extends JFrame {
                 event -> authenticate()
         );
     }
-
     private void authenticate() {
-
         String username = usernameField.getText().trim();
         char[] password = passwordField.getPassword();
-
         loginButton.setEnabled(false);
         errorLabel.setText(" ");
-
         try {
-
-            OperationResult<User> result =
-                    authService.login(username, password);
-
+            OperationResult<User> result =authService.login(username, password);
             if (result.isSuccessful()) {
-
                 User user = result.getData();
-
-                MainFrame mainFrame = new MainFrame(
-                        authService,
-                        user
-                );
-
+                MainFrame mainFrame = new MainFrame(authService,user);
                 mainFrame.setVisible(true);
-
                 dispose();
-
             } else {
-
                 errorLabel.setText(result.getMessage());
                 passwordField.setText("");
             }
-
-        } catch (RuntimeException exception) {
-
-            errorLabel.setText(
-                    "Unable to log in. Please try again."
-            );
-
-        } finally {
-
+        } 
+        catch (RuntimeException exception) {
+            errorLabel.setText("Unable to log in. Please try again.");
+        } 
+        finally {
             Arrays.fill(password, '\0');
             loginButton.setEnabled(true);
         }
