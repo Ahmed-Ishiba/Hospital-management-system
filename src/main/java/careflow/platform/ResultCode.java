@@ -1,6 +1,6 @@
+package careflow.core.validation;
 
-
-public enum ResultCode{
+public enum ResultCode {
     SUCCESS,
     VALIDATION_ERROR,
     UNAUTHORIZED
