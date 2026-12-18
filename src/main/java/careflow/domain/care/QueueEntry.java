@@ -19,6 +19,13 @@ public class QueueEntry
 
     public QueueEntry(String id, String appointmentId, String token, Priority priority, long arrivalSeq)
     {
+        this(id, appointmentId, token, priority, arrivalSeq, QueueStatus.WAITING, 0);
+    }
+
+    /** Used when rehydrating a queue entry from queue.csv. */
+    public QueueEntry(String id, String appointmentId, String token, Priority priority, long arrivalSeq,
+            QueueStatus status, int callCount)
+    {
         this.id = requireNonBlank(id, "id");
         this.appointmentId = requireNonBlank(appointmentId, "appointmentId");
         this.token = requireNonBlank(token, "token");
@@ -27,8 +34,11 @@ public class QueueEntry
             throw new IllegalArgumentException("arrivalSeq must be non-negative");
         }
         this.arrivalSeq = arrivalSeq;
-        this.status = QueueStatus.WAITING;
-        this.callCount = 0;
+        this.status = Objects.requireNonNull(status, "status must not be null");
+        if (callCount < 0) {
+            throw new IllegalArgumentException("callCount must be non-negative");
+        }
+        this.callCount = callCount;
     }
 
     public boolean isWaiting()

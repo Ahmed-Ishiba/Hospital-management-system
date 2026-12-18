@@ -102,7 +102,7 @@ public class FileRepository<T, ID> implements Repository<T, ID> {
         }
     }
 
-    private void load() {
+    protected void load() {
         List<String> lines = storage.read(file);
 
         if (lines.isEmpty()) {
@@ -161,7 +161,7 @@ public class FileRepository<T, ID> implements Repository<T, ID> {
         entities.putAll(loadedEntities);
     }
 
-    private void persist() {
+    protected void persist() {
         List<String> lines = new ArrayList<>();
 
         lines.add(serializer.header());

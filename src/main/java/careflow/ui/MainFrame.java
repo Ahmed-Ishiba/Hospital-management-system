@@ -8,6 +8,15 @@ import careflow.domain.pharmacy.Medication;
 import careflow.domain.pharmacy.Prescription;
 import careflow.domain.pharmacy.StockItem;
 import careflow.persistence.Repository;
+import careflow.core.validation.OperationResult;
+import careflow.dashboard.DashboardService;
+import careflow.platform.SystemConfiguration;
+import careflow.report.ReportGenerator;
+import careflow.security.PasswordHasher;
+import careflow.service.ConsultationFacade;
+import careflow.ui.screens.AdministrationPanel;
+import careflow.ui.screens.DashboardPanel;
+import careflow.ui.screens.ReportsPanel;
 import careflow.platform.ActivityLog;
 import careflow.platform.Clock;
 import careflow.platform.EventBus;
@@ -18,12 +27,18 @@ import careflow.security.AuthorizationService;
 import careflow.security.Permission;
 import careflow.security.Role;
 import careflow.security.User;
+import careflow.service.AppointmentService;
 import careflow.service.ConsultationService;
 import careflow.service.DispensingService;
+import careflow.service.DoctorService;
+import careflow.service.PatientService;
 import careflow.service.PaymentService;
 import careflow.service.QueueService;
 import careflow.ui.screens.BillingPanel;
+import careflow.ui.screens.BookingPanel;
 import careflow.ui.screens.ConsultationPanel;
+import careflow.ui.screens.DoctorsPanel;
+import careflow.ui.screens.PatientsPanel;
 import careflow.ui.screens.PharmacyPanel;
 import careflow.ui.screens.QueuePanel;
 
@@ -56,7 +71,16 @@ public final class MainFrame extends JFrame {
             PriceCalculator pricing,
             IdGenerator ids,
             QueueService queueService,
-            ConsultationService consultations) {
+            ConsultationService consultations,
+            PatientService patientService,
+            DoctorService doctorService,
+            AppointmentService appointmentService,
+            DashboardService dashboard,
+            List<ReportGenerator> reports,
+            Repository<User, String> users,
+            PasswordHasher hasher,
+            SystemConfiguration configuration,
+            ConsultationFacade facade) {
     }
     private static final Color SIDEBAR_BG = new Color(0x0F, 0x17, 0x2A);
     private static final Color SIDEBAR_HOVER = new Color(0x1E, 0x29, 0x3B);
@@ -86,7 +110,7 @@ public final class MainFrame extends JFrame {
     private final JLabel statusLeft = new JLabel("Ready");
     private final JLabel statusRight = new JLabel(" ");
     private String activeKey;
-    private DashboardCard dashboardCard;
+    private DashboardPanel dashboardPanel;
 
     private record NavEntry(String title, String subtitle, Runnable refresh) {
     }
@@ -242,25 +266,26 @@ public final class MainFrame extends JFrame {
 
     private void buildScreens() {
         if (canAny(Permission.VIEW_DASHBOARD)) {
-            dashboardCard = new DashboardCard(services);
+            dashboardPanel = new DashboardPanel(services.dashboard(), services.events());
             register("dashboard", "Dashboard",
-                    "Clinic overview, low-stock alerts and recent activity",
-                    dashboardCard, dashboardCard::refresh);
+                    "Clinic overview, today's schedule, low-stock alerts and recent activity",
+                    dashboardPanel, dashboardPanel::refresh);
         }
         if (canAny(Permission.VIEW_PATIENTS)) {
+            PatientsPanel panel = new PatientsPanel(services.patientService());
             register("patients", "Patients", "Patient registry and contact details",
-                    placeholder("Patients", "This screen is assigned to Member B and is not implemented yet."),
-                    () -> { });
+                    panel, panel::refresh);
         }
         if (canAny(Permission.VIEW_DOCTORS)) {
+            DoctorsPanel panel = new DoctorsPanel(services.doctorService());
             register("doctors", "Doctors", "Doctors, departments and schedules",
-                    placeholder("Doctors", "This screen is assigned to Member B and is not implemented yet."),
-                    () -> { });
+                    panel, panel::refresh);
         }
         if (canAny(Permission.VIEW_APPOINTMENTS)) {
+            BookingPanel panel = new BookingPanel(services.appointmentService(),
+                    services.patientService(), services.doctorService());
             register("appointments", "Appointments", "Book, reschedule and cancel visits",
-                    placeholder("Appointments", "This screen is assigned to Member B and is not implemented yet."),
-                    () -> { });
+                    panel, panel::refresh);
         }
         if (canAny(Permission.VIEW_QUEUE)) {
             QueuePanel panel = new QueuePanel(services.queueService(), services.events());
@@ -285,14 +310,18 @@ public final class MainFrame extends JFrame {
                     panel, panel::refresh);
         }
         if (canAny(Permission.VIEW_REPORTS)) {
+            ReportsPanel panel = new ReportsPanel();
+            for (ReportGenerator report : services.reports()) {
+                panel.registerReport(report);
+            }
             register("reports", "Reports", "Daily, revenue and stock reports",
-                    placeholder("Reports", "This screen is assigned to Member A and is not implemented yet."),
-                    () -> { });
+                    panel, () -> { });
         }
         if (canAny(Permission.MANAGE_USERS, Permission.MANAGE_STAFF, Permission.MANAGE_CONFIGURATION)) {
+            AdministrationPanel panel = new AdministrationPanel(services.users(), services.hasher(),
+                    services.authorization(), services.activityLog(), services.configuration());
             register("administration", "Administration", "Users, permissions and activity log",
-                    placeholder("Administration", "This screen is assigned to Member A and is not implemented yet."),
-                    () -> { });
+                    panel, () -> { });
         }
     }
 
@@ -381,66 +410,13 @@ public final class MainFrame extends JFrame {
 
     private void completeVisit(String appointmentId, String diagnosis, List<String> vitals,
             List<String> tests, List<String> prescriptionItems) {
-        if (appointmentId == null || appointmentId.isBlank()) {
-            throw new IllegalArgumentException("Appointment ID is required.");
-        }
-        if (diagnosis == null || diagnosis.isBlank()) {
-            throw new IllegalArgumentException("Diagnosis is required before completing a visit.");
-        }
-
-        Map<String, Integer> lines = new LinkedHashMap<>();
-        if (prescriptionItems != null) {
-            for (String raw : prescriptionItems) {
-                if (raw == null || raw.isBlank()) {
-                    continue;
-                }
-                int separator = raw.lastIndexOf(':');
-                if (separator <= 0 || separator == raw.length() - 1) {
-                    throw new IllegalArgumentException("Prescription line must look like CODE:QTY.");
-                }
-                String code = raw.substring(0, separator).trim();
-                int quantity;
-                try {
-                    quantity = Integer.parseInt(raw.substring(separator + 1).trim());
-                } catch (NumberFormatException invalid) {
-                    throw new IllegalArgumentException("Quantity for " + code + " must be a whole number.");
-                }
-                if (code.isEmpty() || quantity <= 0) {
-                    throw new IllegalArgumentException("Prescription lines need a code and a positive quantity.");
-                }
-                lines.merge(code, quantity, Integer::sum);
-            }
-        }
-
-        // Member B/C's appointment and facade modules are still stubs, so walk-ins use stable placeholders.
-        String patientId = "WALK-IN";
-        String doctorId = "UNASSIGNED";
-        String cleanAppointment = appointmentId.trim();
-
-        Consultation consultation = services.consultations().start(cleanAppointment, patientId, doctorId);
-        try {
-            if (vitals != null) {
-                for (String vital : vitals) {
-                    services.consultations().saveVitals(consultation.getId(), vital);
-                }
-            }
-            if (tests != null) {
-                services.consultations().addTests(consultation.getId(), tests);
-            }
-            services.consultations().saveDiagnosis(consultation.getId(), diagnosis.trim());
-            if (!lines.isEmpty()) {
-                Prescription prescription = new Prescription(services.ids().next("RX"), cleanAppointment, patientId);
-                for (Map.Entry<String, Integer> line : lines.entrySet()) {
-                    prescription.addItem(line.getKey(), line.getValue());
-                }
-                services.prescriptions().save(prescription);
-            }
-            services.consultations().complete(consultation.getId());
-            services.events().publish(new VisitCompleted(cleanAppointment, patientId, doctorId,
-                    consultation.getId(), services.clock().now()));
-        } catch (RuntimeException failure) {
-            services.consultations().revertConsultation(consultation.getId());
-            throw failure;
+        // ConsultationFacade validates, looks up the real appointment, patient and doctor, saves the
+        // consultation and prescription, completes the appointment, closes the queue entry and
+        // publishes VisitCompleted; it reverts the draft if any step fails.
+        OperationResult<Consultation> result = services.facade().completeVisit(
+                appointmentId, diagnosis, vitals, tests, prescriptionItems);
+        if (!result.isSuccessful()) {
+            throw new IllegalStateException(result.message());
         }
     }
 

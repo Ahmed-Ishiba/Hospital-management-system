@@ -32,6 +32,11 @@ public final class ErrorMessageMapper {
             case DUPLICATE_REFERENCE -> "This payment reference has already been used.";
             case INVOICE_PAID -> "This invoice has already been paid.";
             case DISCOUNT_LIMIT -> "The discount exceeds the allowed limit.";
+            case DUPLICATE_PATIENT -> "A patient with the same name, birth date and phone already exists.";
+            case PATIENT_INACTIVE -> "The patient record is inactive.";
+            case DOCTOR_INACTIVE -> "The doctor is not accepting new appointments.";
+            case OUTSIDE_SCHEDULE -> "The chosen time is outside the doctor's working schedule.";
+            case SLOT_TAKEN -> "That time slot is already booked.";
             case PERSISTENCE_ERROR ->"The data could not be saved. Please try again.";
             case INTERNAL_ERROR -> "An unexpected system error occurred.";
         };

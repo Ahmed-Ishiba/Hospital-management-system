@@ -1,0 +1,12 @@
+invoiceId,description,quantity,unitPrice
+INV-2026-0001,Cardiology consultation,1,250.00
+INV-2026-0001,ECG test,1,150.00
+INV-2026-0002,Pediatrics consultation,1,200.00
+INV-2026-0002,Amoxicillin 500 mg,1,45.75
+INV-2026-0002,Paracetamol 500 mg,1,15.50
+INV-2026-0003,Cardiology consultation,1,250.00
+INV-2026-0003,Ibuprofen 400 mg,1,22.00
+INV-2026-0003,Omeprazole 20 mg,1,38.00
+INV-2026-0004,Pediatrics consultation,1,200.00
+INV-2026-0004,Salbutamol inhaler,1,95.00
+INV-2026-0005,Orthopedics consultation,1,300.00
