@@ -13,10 +13,9 @@ public class Session {
     private final AuthorizationService authorizationService;
 
     public Session(AuthorizationService authorizationService) {
+
         if (authorizationService == null) {
-            throw new IllegalArgumentException(
-                    "AuthorizationService cannot be null"
-            );
+            throw new IllegalArgumentException("AuthorizationService cannot be null");
         }
 
         this.authorizationService = authorizationService;
@@ -24,34 +23,26 @@ public class Session {
 
     public void login(User user) {
 
-        if (user == null) {
-            throw new IllegalArgumentException("User cannot be null");
-        }
-
-        if (!user.isActive()) {
-            throw new IllegalArgumentException(
-                    "Inactive users cannot start a session"
-            );
+        if (user == null || !user.isActive()) {
+            throw new IllegalArgumentException("Invalid or inactive user");
         }
 
         currentUser = user;
     }
+
     public void logout() {currentUser = null;}
+
     public User getCurrentUser() {return currentUser;}
+
     public boolean isLoggedIn() {return currentUser != null;}
 
     public void require(Permission permission) {
-
         User user = currentUser;
-
         if (user == null) {
-            throw new SecurityException(
-                    "Access denied: No user is currently logged in."
-            );
+            throw new SecurityException("No user is currently logged in.");
         }
 
         if (!authorizationService.hasPermission(user, permission)) {
-
             throw new SecurityException(
                     "Access denied: Your role (" + user.getRole()
                     + ") does not have permission to perform this operation."
