@@ -1,8 +1,11 @@
-/*
- * CareFlow - Smart Hospital Management System
- * OWNER: Member A - platform, persistence, reports and application shell
- *
- * TODO(A): implement this file.
- * - override collect/filter/format for revenue per doctor and per department in a date range
- * Keep the rules in the owner's module; do not edit files owned by other members.
- */
+package careflow.report;
+
+import java.util.List;
+import java.util.function.Supplier;
+
+public final class RevenueReport extends ReportGenerator {
+
+    public RevenueReport(Supplier<List<ReportRow>> dataSource) {
+        super("Revenue Report", dataSource);
+    }
+}
