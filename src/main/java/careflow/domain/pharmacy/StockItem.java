@@ -1,11 +1,7 @@
 /*
- * CareFlow - Smart Hospital Management System
- * OWNER: Member D - pharmacy, prescriptions and billing
- *
- * TODO(D): implement this file.
- * - fields: medicationCode, quantity, reorderLevel
- * - take(int) refuses to go below zero; receive(int); isLow(); available()
- * Keep the rules in the owner's module; do not edit files owned by other members.
+ * StockItem.java - how many units of one medicine sit on the pharmacy shelf.
+ * quantity goes up with receive() and down with take(), and take() refuses to push it
+ * below zero. isLow() says the shelf has reached its reorder level and needs a refill.
  */
 package careflow.domain.pharmacy;
 
@@ -25,6 +21,10 @@ public final class StockItem {
     }
 
     public int getQuantity() {
+        return quantity;
+    }
+
+    public int available() {
         return quantity;
     }
 

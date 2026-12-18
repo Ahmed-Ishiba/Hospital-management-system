@@ -1,5 +1,12 @@
-
+/*
+ * Invoice.java - one bill for a patient: the charges (InvoiceItem) and the payments made (Payment).
+ * The total is never stored; it is always asked from a PriceCalculator, so discounts stay outside
+ * the invoice. The status follows the money: UNPAID -> PARTIALLY_PAID -> PAID, and a PAID invoice
+ * is closed (lines can no longer be added and no further payment fits).
+ */
 package careflow.domain.billing;
+
+import careflow.domain.billing.pricing.PriceCalculator;
 
 import java.math.*;
 import java.time.LocalDateTime;
@@ -66,8 +73,17 @@ public final class Invoice {
         return status == Status.PAID;
     }
 
+    /** True once the invoice is fully paid and nothing else may change. */
+    public boolean isClosed() {
+        return status == Status.PAID;
+    }
+
     public void addItem(InvoiceItem item) {
         Objects.requireNonNull(item, "item");
+        if (!payments.isEmpty()) {
+            throw new IllegalStateException(
+                    "invoice " + id + " already has payments and cannot take new lines");
+        }
         items.add(item);
     }
 

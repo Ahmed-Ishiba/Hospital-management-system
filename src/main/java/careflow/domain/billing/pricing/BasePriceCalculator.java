@@ -1,4 +1,7 @@
-
+/*
+ * BasePriceCalculator.java - the simplest possible price: the sum of every invoice line's amount().
+ * This is the starting calculator that the discount decorators wrap around.
+ */
 package careflow.domain.billing.pricing;
 
 import careflow.domain.billing.Invoice;

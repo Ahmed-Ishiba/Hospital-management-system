@@ -1,3 +1,8 @@
+/*
+ * LimitGuardDecorator.java - the safety net around the discount chain.
+ * It compares the discounted total with the undiscounted one; if the discount is larger than
+ * maxDiscount it throws DiscountLimitException, and it never lets the total go below zero.
+ */
 package careflow.domain.billing.pricing;
 
 import careflow.domain.billing.Invoice;
