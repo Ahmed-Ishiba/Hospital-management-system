@@ -67,7 +67,7 @@ public class AuthorizationService {
                 )
         );
     }
-    public boolean hasPermission(User user,Permission permission) {
+    public synchronized boolean hasPermission(User user,Permission permission) {
         if (user == null || !user.isActive() || permission == null) {
             return false;
         }
@@ -85,6 +85,29 @@ public class AuthorizationService {
 
         return EnumSet.copyOf(permissions);
     }
+    
+    //synchronized so they cannot read the map while another operation is replacing 
+    //the roles permission
+    public synchronized void updatePermissions(Role role,Set<Permission> permissions) {
+        if (role == null || permissions == null) {
+            throw new IllegalArgumentException(
+                    "Role and permissions are required.");
+        }
+
+        if (role == Role.ADMINISTRATOR
+                && !permissions.containsAll(
+                        EnumSet.allOf(Permission.class))) {
+            throw new IllegalArgumentException(
+                    "The administrator role must retain all permissions.");
+        }
+
+        rolePermissions.put(
+                role,
+                permissions.isEmpty()
+                        ? EnumSet.noneOf(Permission.class)
+                        : EnumSet.copyOf(permissions));
+    }
+
 
     public boolean isAuthorized(User user,Permission permission) {return hasPermission(user, permission);}
 }
