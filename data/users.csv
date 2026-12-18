@@ -1,0 +1,6 @@
+id,username,fullName,role,passwordSalt,passwordHash,active
+USR-1001,admin,System Administrator,ADMINISTRATOR,crFp1oyFRJAI4PjLlDjmJQ==,e7QuG705j0CFA9c5dqrts/PKLs4ZMAABr7qg+OJ8hfI=,true
+USR-1002,reception,Front Desk,RECEPTIONIST,Ro+veYfODACkuU8Q20oLTA==,xIcnUeU1dT3A5iWP+McAAeMeaibIQvLQuKqZbPB3wiM=,true
+USR-1003,doctor,Dr. Demo,DOCTOR,ZtbaWPO6Xh09I9WGmI/KBg==,te43ZOZPdL7c0OflEZZ6S6oFiquOwC0zyE8zED49Rpg=,true
+USR-1004,pharmacist,Demo Pharmacist,PHARMACIST,TsPfFsQanjgeRqyZpr3jqg==,sf4RVJDv66x+mcVnSFHvuD0l5WIqIdgIdcI8nm9oVXg=,true
+USR-1005,accountant,Demo Accountant,ACCOUNTANT,Js6VaTmAdndA6CyFM8IjLQ==,6BYf3bRs+PUh5xRwLFfwqBFvHO/hFxgdZqHiuVEmXPw=,true

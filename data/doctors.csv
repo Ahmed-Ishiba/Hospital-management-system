@@ -1,0 +1,5 @@
+id,name,departmentId,specialty,fee,workingDays,startTime,slotMinutes,endTime,active
+D-01,Dr. Ahmed Kamal,DEP-01,Cardiology,250.00,SUNDAY|MONDAY|TUESDAY|WEDNESDAY|THURSDAY|FRIDAY,09:00,30,17:00,true
+D-02,Dr. Laila Farid,DEP-02,Pediatrics,200.00,SUNDAY|MONDAY|TUESDAY|WEDNESDAY|THURSDAY|FRIDAY,10:00,20,15:00,true
+D-03,Dr. Karim Nassar,DEP-03,Orthopedics,300.00,MONDAY|WEDNESDAY|FRIDAY,09:00,30,14:00,true
+D-04,Dr. Hana Samir,DEP-01,Dermatology,180.00,SUNDAY|MONDAY|WEDNESDAY|THURSDAY,11:00,15,16:00,false

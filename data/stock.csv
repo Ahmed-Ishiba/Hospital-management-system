@@ -1,0 +1,9 @@
+code,name,form,strength,unitPrice,active,quantity,reorderLevel
+MED-001,Paracetamol,Tablet,500 mg,15.50,true,102,30
+MED-002,Ibuprofen,Tablet,400 mg,22.00,true,18,20
+MED-003,Amoxicillin,Capsule,500 mg,45.75,true,46,15
+MED-004,Omeprazole,Capsule,20 mg,38.00,true,10,15
+MED-005,Metformin,Tablet,850 mg,28.50,true,50,25
+MED-006,Atorvastatin,Tablet,20 mg,52.00,true,35,10
+MED-007,Salbutamol Inhaler,Inhaler,100 mcg,95.00,true,9,10
+MED-008,Ceftriaxone,Injection,1 g,120.00,false,0,5
