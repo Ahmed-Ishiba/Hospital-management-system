@@ -1,9 +1,19 @@
-/*
- * CareFlow - Smart Hospital Management System
- * OWNER: Member A - platform, persistence, reports and application shell
- *
- * TODO(A): implement this file.
- * - the only class allowed to call LocalDate.now() / LocalDateTime.now()
- * - implements Clock
- * Keep the rules in the owner's module; do not edit files owned by other members.
- */
+package careflow.platform;
+
+// Provides the real system date and time to the application.
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
+public class SystemClock implements Clock {
+
+    @Override
+    public LocalDateTime now() {
+        return LocalDateTime.now();
+    }
+
+    @Override
+    public LocalDate today() {
+        return LocalDate.now();
+    }
+}
