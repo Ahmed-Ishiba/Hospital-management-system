@@ -1,9 +1,32 @@
 /*
- * CareFlow - Smart Hospital Management System
- * OWNER: Member A - platform, persistence, reports and application shell
- *
- * TODO(A): implement this file.
- * - checks session.require(permission) for the requested action
- * - returns NOT_AUTHORIZED with a role-aware message
- * Keep the rules in the owner's module; do not edit files owned by other members.
- */
+handles the permission checks 
+*/
+package careflow.service.validation;
+
+import careflow.core.validation.OperationResult;
+import careflow.core.validation.ResultCode;
+import careflow.security.Permission;
+import careflow.security.Session;
+
+public class PermissionHandler extends ValidationHandler {
+
+    private final Session session;
+    private final Permission requiredPermission;
+    public PermissionHandler(Session session,Permission requiredPermission) {
+        if (session == null || requiredPermission == null) {
+            throw new IllegalArgumentException("Session and permission cannot be null");
+        }
+        this.session = session;
+        this.requiredPermission = requiredPermission;
+    }
+    @Override
+    protected OperationResult<Void> validate() {
+        try {
+            session.require(requiredPermission);
+            return success();
+        } 
+        catch (SecurityException exception) {
+            return failure(ResultCode.NOT_AUTHORIZED,exception.getMessage());
+        }
+    }
+}
