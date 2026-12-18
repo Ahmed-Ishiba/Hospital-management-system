@@ -3,12 +3,12 @@ package careflow.domain.billing;
 
 import java.math.*;
 
-public final class Invoice {
+public final class InvoiceItem {
     private final String description;
     private final int quantity;
     private final BigDecimal unitPrice;
 
-    public Invoice(String description, int quantity, BigDecimal unitPrice) {
+    public InvoiceItem(String description, int quantity, BigDecimal unitPrice) {
         this.description = requireText(description, "description");
         this.quantity = requirePositive(quantity, "quantity");
         this.unitPrice = requireMoney(unitPrice, "unitPrice");

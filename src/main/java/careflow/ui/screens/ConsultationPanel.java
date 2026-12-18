@@ -19,8 +19,7 @@ public final class ConsultationPanel extends JPanel {
                 String diagnosis,
                 List<String> vitals,
                 List<String> tests,
-                List<String> prescriptionItems
-        );
+                List<String> prescriptionItems);
     }
 
     private final ConsultationService consultationService;
@@ -41,7 +40,7 @@ public final class ConsultationPanel extends JPanel {
     private final JTextField medCodeField = new JTextField(10);
     private final JTextField medQtyField = new JTextField("1", 5);
     private final DefaultTableModel rxLinesModel = new DefaultTableModel(
-            new Object[]{"Medication Code", "Quantity"}, 0) {
+            new Object[] { "Medication Code", "Quantity" }, 0) {
         @Override
         public boolean isCellEditable(int row, int column) {
             return false;
@@ -55,7 +54,8 @@ public final class ConsultationPanel extends JPanel {
 
     public ConsultationPanel(ConsultationService consultationService, CompleteVisitHandler completeVisitHandler) {
         this.consultationService = Objects.requireNonNull(consultationService, "consultationService must not be null");
-        this.completeVisitHandler = Objects.requireNonNull(completeVisitHandler, "completeVisitHandler must not be null");
+        this.completeVisitHandler = Objects.requireNonNull(completeVisitHandler,
+                "completeVisitHandler must not be null");
 
         setLayout(new BorderLayout(0, 8));
         setBorder(new EmptyBorder(10, 10, 10, 10));
@@ -72,7 +72,8 @@ public final class ConsultationPanel extends JPanel {
     }
 
     /**
-     * Reloads current patient's consultation history; called by MainFrame when switching screens.
+     * Reloads current patient's consultation history; called by MainFrame when
+     * switching screens.
      */
     public void refresh() {
         String patientId = patientIdField.getText().trim();
@@ -104,7 +105,7 @@ public final class ConsultationPanel extends JPanel {
         return wrapper;
     }
 
-    private JPanel buildCenterSection() {
+    private JSplitPane buildCenterSection() {
         JPanel workspace = new JPanel();
         workspace.setLayout(new BoxLayout(workspace, BoxLayout.Y_AXIS));
         workspace.setBorder(BorderFactory.createTitledBorder("Consultation Workspace"));
@@ -199,7 +200,7 @@ public final class ConsultationPanel extends JPanel {
             }
         }
 
-        rxLinesModel.addRow(new Object[]{code, qty});
+        rxLinesModel.addRow(new Object[] { code, qty });
         medCodeField.setText("");
         medQtyField.setText("1");
     }
@@ -221,8 +222,7 @@ public final class ConsultationPanel extends JPanel {
         patientHeaderLabel.setText(
                 "Patient: " + (patientId.isEmpty() ? "-" : patientId)
                         + " | Appointment: " + (appointmentId.isEmpty() ? "-" : appointmentId)
-                        + " | Doctor: " + (doctorId.isEmpty() ? "-" : doctorId)
-        );
+                        + " | Doctor: " + (doctorId.isEmpty() ? "-" : doctorId));
 
         if (patientId.isEmpty()) {
             historyArea.setText("Enter Patient ID to load history.");
@@ -255,8 +255,7 @@ public final class ConsultationPanel extends JPanel {
                     diagnosis,
                     vitals,
                     tests,
-                    prescriptionItems
-            );
+                    prescriptionItems);
             JOptionPane.showMessageDialog(this,
                     "Visit completed for appointment " + appointmentId + ".",
                     "Consultation", JOptionPane.INFORMATION_MESSAGE);

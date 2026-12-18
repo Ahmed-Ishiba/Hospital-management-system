@@ -6,9 +6,9 @@
  */
 package careflow.ui.dialogs;
 
+import careflow.core.validation.OperationResult;
+import careflow.core.validation.ResultCode;
 import careflow.domain.billing.Payment;
-import careflow.platform.OperationResult;
-import careflow.platform.ResultCode;
 import careflow.service.PaymentService;
 
 import javax.swing.*;

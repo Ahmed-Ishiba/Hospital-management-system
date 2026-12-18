@@ -7,6 +7,8 @@
  */
 package careflow.service;
 
+import careflow.core.validation.OperationResult;
+import careflow.core.validation.ResultCode;
 import careflow.domain.billing.Invoice;
 import careflow.domain.billing.Payment;
 import careflow.domain.billing.PaymentReceived;
@@ -16,8 +18,6 @@ import careflow.persistence.Repository;
 import careflow.platform.Clock;
 import careflow.platform.EventBus;
 import careflow.platform.IdGenerator;
-import careflow.platform.OperationResult;
-import careflow.platform.ResultCode;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -26,15 +26,15 @@ import java.util.Objects;
 
 public final class PaymentService {
 
-    private final Repository<Invoice> invoices;
-    private final Repository<Payment> payments;
+    private final Repository<Invoice, String> invoices;
+    private final Repository<Payment, String> payments;
     private final PriceCalculator pricing;
     private final IdGenerator ids;
     private final EventBus events;
     private final Clock clock;
 
-    public PaymentService(Repository<Invoice> invoices,
-            Repository<Payment> payments,
+    public PaymentService(Repository<Invoice, String> invoices,
+            Repository<Payment, String> payments,
             PriceCalculator pricing,
             IdGenerator ids,
             EventBus events,
@@ -51,29 +51,29 @@ public final class PaymentService {
     public OperationResult<Payment> pay(String invoiceId, BigDecimal amount,
             Payment.Method method, String reference) {
         if (invoiceId == null || invoiceId.isBlank()) {
-            return OperationResult.fail(ResultCode.VALIDATION_FAILED, "invoice id is required");
+            return OperationResult.failure(ResultCode.VALIDATION_ERROR, "invoice id is required");
         }
         if (amount == null || amount.signum() <= 0) {
-            return OperationResult.fail(ResultCode.INVALID_AMOUNT, "amount must be greater than zero");
+            return OperationResult.failure(ResultCode.INVALID_AMOUNT, "amount must be greater than zero");
         }
         if (method == null) {
-            return OperationResult.fail(ResultCode.VALIDATION_FAILED, "payment method is required");
+            return OperationResult.failure(ResultCode.VALIDATION_ERROR, "payment method is required");
         }
         String usedReference = reference == null ? "" : reference.trim();
         if (method != Payment.Method.CASH && usedReference.isEmpty()) {
-            return OperationResult.fail(ResultCode.VALIDATION_FAILED,
+            return OperationResult.failure(ResultCode.VALIDATION_ERROR,
                     method + " payments need a reference");
         }
 
-        Invoice invoice = invoices.findById(invoiceId);
+        Invoice invoice = invoices.findById(invoiceId).orElse(null);
         if (invoice == null) {
-            return OperationResult.fail(ResultCode.NOT_FOUND, "no invoice " + invoiceId);
+            return OperationResult.failure(ResultCode.NOT_FOUND, "no invoice " + invoiceId);
         }
         if (invoice.isClosed()) {
-            return OperationResult.fail(ResultCode.INVOICE_PAID, "invoice " + invoiceId + " is already paid");
+            return OperationResult.failure(ResultCode.INVOICE_PAID, "invoice " + invoiceId + " is already paid");
         }
         if (!usedReference.isEmpty() && referenceTaken(usedReference)) {
-            return OperationResult.fail(ResultCode.DUPLICATE_REFERENCE,
+            return OperationResult.failure(ResultCode.DUPLICATE_REFERENCE,
                     "reference " + usedReference + " has already been used");
         }
 
@@ -81,10 +81,10 @@ public final class PaymentService {
         try {
             balance = invoice.balance(pricing);
         } catch (DiscountLimitException refusal) {
-            return OperationResult.fail(ResultCode.DISCOUNT_LIMIT, refusal.getMessage());
+            return OperationResult.failure(ResultCode.DISCOUNT_LIMIT, refusal.getMessage());
         }
         if (amount.compareTo(balance) > 0) {
-            return OperationResult.fail(ResultCode.OVERPAYMENT,
+            return OperationResult.failure(ResultCode.OVERPAYMENT,
                     "amount " + amount + " exceeds the balance of " + balance);
         }
 
@@ -93,7 +93,7 @@ public final class PaymentService {
         try {
             invoice.recordPayment(payment, pricing);
         } catch (IllegalStateException refusal) {
-            return OperationResult.fail(ResultCode.INVALID_TRANSITION, refusal.getMessage());
+            return OperationResult.failure(ResultCode.INVALID_TRANSITION, refusal.getMessage());
         }
 
         payments.save(payment);
@@ -101,19 +101,19 @@ public final class PaymentService {
 
         events.publish(new PaymentReceived(payment.getId(), invoice.getId(), payment.getAmount(),
                 invoice.isClosed(), payment.getPaidAt()));
-        return OperationResult.ok(payment);
+        return OperationResult.success(payment, "payment " + payment.getId() + " recorded");
     }
 
     /** What is still owed, with discounts applied. */
     public OperationResult<BigDecimal> balanceOf(String invoiceId) {
-        Invoice invoice = invoiceId == null ? null : invoices.findById(invoiceId);
+        Invoice invoice = invoiceId == null ? null : invoices.findById(invoiceId).orElse(null);
         if (invoice == null) {
-            return OperationResult.fail(ResultCode.NOT_FOUND, "no invoice " + invoiceId);
+            return OperationResult.failure(ResultCode.NOT_FOUND, "no invoice " + invoiceId);
         }
         try {
-            return OperationResult.ok(invoice.balance(pricing));
+            return OperationResult.success(invoice.balance(pricing), "balance for invoice " + invoiceId);
         } catch (DiscountLimitException refusal) {
-            return OperationResult.fail(ResultCode.DISCOUNT_LIMIT, refusal.getMessage());
+            return OperationResult.failure(ResultCode.DISCOUNT_LIMIT, refusal.getMessage());
         }
     }
 

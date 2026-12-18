@@ -22,7 +22,7 @@ public final class Payment {
         this.invoiceId = requireText(invoiceId, "invoiceId");
         this.amount = requirePositive(amount, "amount");
         this.method = Objects.requireNonNull(method, "method cannot be null");
-        this.reference = requireText(reference, "reference");
+        this.reference = reference == null ? "" : reference.trim();
         this.paidAt = Objects.requireNonNull(paidAt, "paidAt cannot be null");
     }
 

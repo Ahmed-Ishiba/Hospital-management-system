@@ -6,6 +6,7 @@ what is on the shelf (`StockItem`), a prescription (`Prescription`) and its line
 and `StockLow`.
 
 for the dispensing file (`DispensingService.dispense`) this is how it works
+
 ```
               dispense(prescriptionId, quantities)
                           |
@@ -44,6 +45,7 @@ for the dispensing file (`DispensingService.dispense`) this is how it works
 ```
 
 Notes
+
 - `StockItem.take(n)` never lets the shelf go below zero, `receive(n)` adds a delivery.
 - `Prescription.addItem` is allowed only while the prescription is `PENDING`.
 - `Prescription.reject(reason)` is allowed only while `PENDING` and nothing was dispensed yet.

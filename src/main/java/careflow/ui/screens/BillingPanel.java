@@ -6,9 +6,22 @@
  */
 package careflow.ui.screens;
 
-import careflow.*;
+import careflow.domain.billing.Invoice;
+import careflow.domain.billing.InvoiceItem;
+import careflow.domain.billing.Payment;
+import careflow.domain.billing.PaymentReceived;
+import careflow.domain.billing.pricing.DiscountLimitException;
+import careflow.domain.billing.pricing.PriceCalculator;
+import careflow.persistence.Repository;
+import careflow.platform.Clock;
+import careflow.platform.EventBus;
+import careflow.platform.IdGenerator;
+import careflow.service.PaymentService;
+import careflow.ui.dialogs.PaymentDialog;
 
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
+import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.math.BigDecimal;
 import java.time.format.DateTimeFormatter;
@@ -19,7 +32,7 @@ public final class BillingPanel extends JPanel {
 
     private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
-    private final Repository<Invoice> invoices;
+    private final Repository<Invoice, String> invoices;
     private final PaymentService payments;
     private final PriceCalculator pricing;
     private final EventBus events;
@@ -43,7 +56,7 @@ public final class BillingPanel extends JPanel {
 
     private List<Invoice> listed = new ArrayList<>();
 
-    public BillingPanel(Repository<Invoice> invoices, PaymentService payments, PriceCalculator pricing,
+    public BillingPanel(Repository<Invoice, String> invoices, PaymentService payments, PriceCalculator pricing,
             EventBus events, IdGenerator ids, Clock clock) {
         this.invoices = Objects.requireNonNull(invoices, "invoices");
         this.payments = Objects.requireNonNull(payments, "payments");

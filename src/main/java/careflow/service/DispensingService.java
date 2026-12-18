@@ -7,22 +7,25 @@
  */
 package careflow.service;
 
+import careflow.core.validation.OperationResult;
+import careflow.core.validation.ResultCode;
 import careflow.domain.pharmacy.*;
 import careflow.persistence.Repository;
-import careflow.platform.*;
+import careflow.platform.Clock;
+import careflow.platform.EventBus;
 
 import java.time.LocalDateTime;
 import java.util.*;
 
 public final class DispensingService {
 
-    private final Repository<Prescription> prescriptions;
-    private final Repository<StockItem> stock;
+    private final Repository<Prescription, String> prescriptions;
+    private final Repository<StockItem, String> stock;
     private final EventBus events;
     private final Clock clock;
 
-    public DispensingService(Repository<Prescription> prescriptions,
-            Repository<StockItem> stock,
+    public DispensingService(Repository<Prescription, String> prescriptions,
+            Repository<StockItem, String> stock,
             EventBus events,
             Clock clock) {
         this.prescriptions = Objects.requireNonNull(prescriptions, "prescriptions");
@@ -33,17 +36,17 @@ public final class DispensingService {
 
     public OperationResult<Prescription> dispense(String prescriptionId, Map<String, Integer> quantities) {
         if (prescriptionId == null || prescriptionId.isBlank()) {
-            return OperationResult.fail(ResultCode.VALIDATION_FAILED, "prescription id is required");
+            return OperationResult.failure(ResultCode.VALIDATION_ERROR, "prescription id is required");
         }
         if (quantities == null || quantities.isEmpty()) {
-            return OperationResult.fail(ResultCode.VALIDATION_FAILED, "no quantities were entered");
+            return OperationResult.failure(ResultCode.VALIDATION_ERROR, "no quantities were entered");
         }
-        Prescription prescription = prescriptions.findById(prescriptionId);
+        Prescription prescription = prescriptions.findById(prescriptionId).orElse(null);
         if (prescription == null) {
-            return OperationResult.fail(ResultCode.NOT_FOUND, "no prescription " + prescriptionId);
+            return OperationResult.failure(ResultCode.NOT_FOUND, "no prescription " + prescriptionId);
         }
         if (prescription.isClosed()) {
-            return OperationResult.fail(ResultCode.INVALID_TRANSITION,
+            return OperationResult.failure(ResultCode.ALREADY_EXISTS,
                     "prescription " + prescriptionId + " is already " + prescription.getStatus());
         }
 
@@ -54,28 +57,28 @@ public final class DispensingService {
             String medicationCode = entry.getKey();
             Integer units = entry.getValue();
             if (medicationCode == null || medicationCode.isBlank()) {
-                return OperationResult.fail(ResultCode.VALIDATION_FAILED, "a medication code is missing");
+                return OperationResult.failure(ResultCode.VALIDATION_ERROR, "a medication code is missing");
             }
             if (units == null || units <= 0) {
-                return OperationResult.fail(ResultCode.INVALID_AMOUNT,
+                return OperationResult.failure(ResultCode.VALIDATION_ERROR,
                         "quantity for " + medicationCode + " must be positive");
             }
             PrescriptionItem line = prescription.findItem(medicationCode);
             if (line == null) {
-                return OperationResult.fail(ResultCode.VALIDATION_FAILED,
+                return OperationResult.failure(ResultCode.VALIDATION_ERROR,
                         "prescription " + prescriptionId + " has no line for " + medicationCode);
             }
             if (line.remaining() == 0) {
-                return OperationResult.fail(ResultCode.INVALID_TRANSITION,
+                return OperationResult.failure(ResultCode.ALREADY_EXISTS,
                         medicationCode + " is already fully dispensed");
             }
-            StockItem shelf = stock.findById(medicationCode);
+            StockItem shelf = stock.findById(medicationCode).orElse(null);
             if (shelf == null) {
-                return OperationResult.fail(ResultCode.NOT_FOUND, "no stock row for " + medicationCode);
+                return OperationResult.failure(ResultCode.NOT_FOUND, "no stock row for " + medicationCode);
             }
             int needed = Math.min(units, line.remaining());
             if (shelf.available() < needed) {
-                return OperationResult.fail(ResultCode.STOCK_SHORT,
+                return OperationResult.failure(ResultCode.NOT_SUFFICIENT_STOCK,
                         medicationCode + ": needs " + needed + ", only " + shelf.available() + " in stock");
             }
             applied.put(medicationCode, needed);
@@ -101,31 +104,32 @@ public final class DispensingService {
                 events.publish(new StockLow(shelf.getMedicationCode(), shelf.available(), shelf.getReorderLevel()));
             }
         }
-        return OperationResult.ok(prescription);
+        return OperationResult.success(prescription,
+                "prescription " + prescription.getId() + " is now " + prescription.getStatus());
     }
 
     public OperationResult<Prescription> reject(String prescriptionId, String reason) {
         if (prescriptionId == null || prescriptionId.isBlank()) {
-            return OperationResult.fail(ResultCode.VALIDATION_FAILED, "prescription id is required");
+            return OperationResult.failure(ResultCode.VALIDATION_ERROR, "prescription id is required");
         }
         if (reason == null || reason.isBlank()) {
-            return OperationResult.fail(ResultCode.VALIDATION_FAILED, "a reason is required");
+            return OperationResult.failure(ResultCode.VALIDATION_ERROR, "a reason is required");
         }
-        Prescription prescription = prescriptions.findById(prescriptionId);
+        Prescription prescription = prescriptions.findById(prescriptionId).orElse(null);
         if (prescription == null) {
-            return OperationResult.fail(ResultCode.NOT_FOUND, "no prescription " + prescriptionId);
+            return OperationResult.failure(ResultCode.NOT_FOUND, "no prescription " + prescriptionId);
         }
         if (prescription.isClosed()) {
-            return OperationResult.fail(ResultCode.INVALID_TRANSITION,
+            return OperationResult.failure(ResultCode.ALREADY_EXISTS,
                     "prescription " + prescriptionId + " is already " + prescription.getStatus());
         }
         try {
             prescription.reject(reason);
         } catch (IllegalStateException | IllegalArgumentException refusal) {
-            return OperationResult.fail(ResultCode.INVALID_TRANSITION, refusal.getMessage());
+            return OperationResult.failure(ResultCode.NOT_AUTHORIZED, refusal.getMessage());
         }
         prescriptions.save(prescription);
-        return OperationResult.ok(prescription);
+        return OperationResult.success(prescription, "prescription " + prescription.getId() + " was rejected");
     }
 
     public List<Prescription> open() {

@@ -9,7 +9,9 @@ import careflow.service.QueueService;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
+import java.awt.Font;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -32,7 +34,8 @@ public final class QueuePanel extends JPanel {
     private final JLabel doctorWaitingLabel = new JLabel("Per Doctor: None");
 
     private final DefaultTableModel tableModel = new DefaultTableModel(
-            new Object[]{"Entry ID", "Token", "Appointment", "Doctor", "Priority", "Arrival #", "Calls", "Status"}, 0) {
+            new Object[] { "Entry ID", "Token", "Appointment", "Doctor", "Priority", "Arrival #", "Calls", "Status" },
+            0) {
         @Override
         public boolean isCellEditable(int row, int column) {
             return false;
@@ -184,7 +187,7 @@ public final class QueuePanel extends JPanel {
             String doctorId = appointmentDoctorMap.getOrDefault(entry.getAppointmentId(), "Unassigned");
             countPerDoctor.put(doctorId, countPerDoctor.getOrDefault(doctorId, 0) + 1);
 
-            tableModel.addRow(new Object[]{
+            tableModel.addRow(new Object[] {
                     entry.getId(),
                     entry.getToken(),
                     entry.getAppointmentId(),

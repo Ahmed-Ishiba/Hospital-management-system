@@ -1,14 +1,15 @@
 /*
 GUI for the login frame
 design decisions:
-- pass the auth service as parameter to constructor, bec. gui should not be responsible 
+- pass the auth service as parameter to constructor, bec. gui should not be responsible
 for creating authentication logic
 - password is stored as char[] because professor hossam said so lmao
 - seperation of responsibility into Repository, password hasher and session
+- on success the frame hands the user to a callback, so the composition root opens MainFrame
 */
 
 
-package careflow.ui.shell;
+package careflow.ui;
 
 import careflow.security.AuthService;
 import careflow.security.User;
@@ -18,19 +19,23 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.util.Arrays;
+import java.util.Objects;
+import java.util.function.Consumer;
 
 public class LoginFrame extends JFrame {
 
     private final AuthService authService;
+    private final Consumer<User> onAuthenticated;
 
     private JTextField usernameField;
     private JPasswordField passwordField;
     private JButton loginButton;
     private JLabel errorLabel;
 
-    public LoginFrame(AuthService authService) {
+    public LoginFrame(AuthService authService, Consumer<User> onAuthenticated) {
 
-        this.authService = authService;
+        this.authService = Objects.requireNonNull(authService, "authService");
+        this.onAuthenticated = Objects.requireNonNull(onAuthenticated, "onAuthenticated");
 
         initializeFrame();
         initializeComponents();
@@ -143,11 +148,10 @@ public class LoginFrame extends JFrame {
         loginButton.setEnabled(false);
         errorLabel.setText(" ");
         try {
-            OperationResult<User> result =authService.login(username, password);
+            OperationResult<User> result = authService.login(username, password);
             if (result.isSuccessful()) {
                 User user = result.getData();
-                MainFrame mainFrame = new MainFrame(authService,user);
-                mainFrame.setVisible(true);
+                onAuthenticated.accept(user);
                 dispose();
             } else {
                 errorLabel.setText(result.getMessage());

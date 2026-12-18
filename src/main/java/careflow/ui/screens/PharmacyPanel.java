@@ -7,9 +7,10 @@
  */
 package careflow.ui.screens;
 
+import careflow.core.validation.OperationResult;
 import careflow.domain.pharmacy.*;
 import careflow.persistence.Repository;
-import careflow.platform.*;
+import careflow.platform.EventBus;
 import careflow.service.DispensingService;
 
 import javax.swing.*;
@@ -25,8 +26,8 @@ public final class PharmacyPanel extends JPanel {
 
     private static final Color ALERT = new Color(0xB0, 0x1C, 0x1C);
 
-    private final Repository<Medication> medications;
-    private final Repository<StockItem> stock;
+    private final Repository<Medication, String> medications;
+    private final Repository<StockItem, String> stock;
     private final DispensingService dispensing;
     private final EventBus events;
 
@@ -52,7 +53,7 @@ public final class PharmacyPanel extends JPanel {
     private List<Prescription> openPrescriptions = new ArrayList<>();
     private final List<PrescriptionItem> currentLines = new ArrayList<>();
 
-    public PharmacyPanel(Repository<Medication> medications, Repository<StockItem> stock,
+    public PharmacyPanel(Repository<Medication, String> medications, Repository<StockItem, String> stock,
             DispensingService dispensing, EventBus events) {
         this.medications = Objects.requireNonNull(medications, "medications");
         this.stock = Objects.requireNonNull(stock, "stock");
@@ -151,7 +152,7 @@ public final class PharmacyPanel extends JPanel {
         List<Medication> catalogue = new ArrayList<>(medications.findAll());
         catalogue.sort(Comparator.comparing(Medication::getCode));
         for (Medication medication : catalogue) {
-            StockItem item = stock.findById(medication.getCode());
+            StockItem item = stock.findById(medication.getCode()).orElse(null);
             int quantity = item == null ? 0 : item.available();
             int reorder = item == null ? 0 : item.getReorderLevel();
             String status = item != null && item.isLow() ? "LOW" : "OK";
@@ -196,7 +197,7 @@ public final class PharmacyPanel extends JPanel {
             String code = codeField.getText().trim();
             Medication medication = new Medication(code, nameField.getText(), formField.getText(),
                     strengthField.getText(), new BigDecimal(priceField.getText().trim()));
-            if (medications.findById(medication.getCode()) != null) {
+            if (medications.findById(medication.getCode()).isPresent()) {
                 showMessage("A medication with code " + medication.getCode() + " already exists.");
                 return;
             }
@@ -220,7 +221,7 @@ public final class PharmacyPanel extends JPanel {
             return;
         }
         String code = (String) stockModel.getValueAt(row, 0);
-        StockItem existing = stock.findById(code);
+        StockItem existing = stock.findById(code).orElse(null);
 
         JTextField quantityField = new JTextField(6);
         JTextField reorderField = new JTextField(
@@ -310,7 +311,7 @@ public final class PharmacyPanel extends JPanel {
         }
         for (PrescriptionItem item : prescription.getItems()) {
             currentLines.add(item);
-            Medication medication = medications.findById(item.getMedicationCode());
+            Medication medication = medications.findById(item.getMedicationCode()).orElse(null);
             String label = medication == null
                     ? item.getMedicationCode()
                     : item.getMedicationCode() + " " + medication.getName();
