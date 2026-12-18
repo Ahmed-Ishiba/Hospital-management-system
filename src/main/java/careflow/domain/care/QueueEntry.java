@@ -1,10 +1,101 @@
-/*
- * CareFlow - Smart Hospital Management System
- * OWNER: Member C - check-in, queue and medical consultation
- *
- * TODO(C): implement this file.
- * - fields: id, appointmentId, token, priority, arrivalSeq, status, callCount
- * - markCalled(), markServed(), markNoShow(), isWaiting()
- * - token is unique per doctor and day; status enum WAITING/CALLED/IN_CONSULTATION/DONE/NO_RESPONSE
- * Keep the rules in the owner's module; do not edit files owned by other members.
- */
+package careflow.domain.care;
+
+import java.util.Objects;
+
+public class QueueEntry
+{
+    private final String id;
+    private final String appointmentId;
+    private final String token;
+    private final Priority priority;
+    private final long arrivalSeq;
+    private QueueStatus status;
+    private int callCount;
+
+    public QueueEntry(String id, String appointmentId, String token, Priority priority, long arrivalSeq)
+    {
+        this.id = requireNonBlank(id, "id");
+        this.appointmentId = requireNonBlank(appointmentId, "appointmentId");
+        this.token = requireNonBlank(token, "token");
+        this.priority = Objects.requireNonNull(priority, "priority must not be null");
+        if (arrivalSeq < 0) {
+            throw new IllegalArgumentException("arrivalSeq must be non-negative");
+        }
+        this.arrivalSeq = arrivalSeq;
+        this.status = QueueStatus.WAITING;
+        this.callCount = 0;
+    }
+
+    public boolean isWaiting()
+    {
+        return status == QueueStatus.WAITING;
+    }
+
+    public void markCalled()
+    {
+        if (status != QueueStatus.WAITING && status != QueueStatus.CALLED) {
+            throw new IllegalStateException("Cannot call entry in status: " + status);
+        }
+        this.status = QueueStatus.CALLED;
+        this.callCount++;
+    }
+
+    public void markServed()
+    {
+        if (status == QueueStatus.NO_SHOW) {
+            throw new IllegalStateException("Cannot serve a NO_SHOW entry");
+        }
+        this.status = QueueStatus.SERVED;
+    }
+
+    public void markNoShow()
+    {
+        if (status == QueueStatus.SERVED) {
+            throw new IllegalStateException("Cannot mark a SERVED entry as NO_SHOW");
+        }
+        this.status = QueueStatus.NO_SHOW;
+    }
+
+    public String getId()
+    {
+        return id;
+    }
+
+    public String getAppointmentId()
+    {
+        return appointmentId;
+    }
+
+    public String getToken()
+    {
+        return token;
+    }
+
+    public Priority getPriority()
+    {
+        return priority;
+    }
+
+    public long getArrivalSeq()
+    {
+        return arrivalSeq;
+    }
+
+    public QueueStatus getStatus()
+    {
+        return status;
+    }
+
+    public int getCallCount()
+    {
+        return callCount;
+    }
+
+    private static String requireNonBlank(String value, String field)
+    {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException(field + " must not be blank");
+        }
+        return value;
+    }
+}
