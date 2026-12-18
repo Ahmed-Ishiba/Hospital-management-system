@@ -10,9 +10,9 @@ for creating authentication logic
 
 package careflow.ui.shell;
 
-import com.careflow.security.AuthService;
-import com.careflow.security.User;
-import com.careflow.core.validation.OperationResult;
+import careflow.security.AuthService;
+import careflow.security.User;
+import careflow.platform.OperationResult;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;

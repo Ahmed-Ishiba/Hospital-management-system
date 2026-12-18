@@ -1,7 +1,6 @@
 /* 
 authenticate the user logins, handles the authentication in general
  */
-
 package careflow.security;
 
 import careflow.core.validation.OperationResult;
